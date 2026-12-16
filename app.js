@@ -1,5 +1,10 @@
 // COLE AQUI A URL DO SEU WEB APP DO APPS SCRIPT (.../exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbwfA4KUwHAZsK3RSK9MowY5uLtu2DDuhuvm9AmDrFh_vtdIOviUDOYG7ApK_gGqmJyD/exec';
+const API_URL = 'COLE_SUA_URL_DO_APPS_SCRIPT_AQUI';
+
+// Registra o plugin de rótulos de dados do Chart.js
+if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+  Chart.register(ChartDataLabels);
+}
 
 let sessaoAtual = null;
 let appData = { veiculos: {}, listaVeiculos: [], motoristas: {}, historico: [], kmTotalRodado: 0 };
@@ -21,25 +26,42 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ==========================================================
-// GERENCIAMENTO DE TEMA (LIGHT / DARK)
+// GERENCIAMENTO DE TEMA (LIGHT / DARK — LOGIN E APP)
 // ==========================================================
 function aplicarTemaSalvo() {
   const tema = localStorage.getItem('ellca_gate_theme') || 'dark';
   const isLight = tema === 'light';
   document.body.classList.toggle('light-theme', isLight);
-  const icon = document.getElementById('theme-icon');
-  if (icon) icon.innerText = isLight ? '🌙' : '☀️';
+  document.querySelectorAll('.theme-icon-sync').forEach(el => {
+    el.innerText = isLight ? '🌙' : '☀️';
+  });
 }
 
 function alternarTema() {
   const isLight = !document.body.classList.contains('light-theme');
   document.body.classList.toggle('light-theme', isLight);
   localStorage.setItem('ellca_gate_theme', isLight ? 'light' : 'dark');
-  document.getElementById('theme-icon').innerText = isLight ? '🌙' : '☀️';
+  document.querySelectorAll('.theme-icon-sync').forEach(el => {
+    el.innerText = isLight ? '🌙' : '☀️';
+  });
 
   if (appData.listaVeiculos.length > 0) {
     renderDashboard();
   }
+}
+
+// ==========================================================
+// VISUALIZAR / OCULTAR SENHA NA CAPA
+// ==========================================================
+function alternarVisualizacaoSenha() {
+  const inputSenha = document.getElementById('login-senha');
+  const iconOpen = document.getElementById('eye-icon-open');
+  const iconClosed = document.getElementById('eye-icon-closed');
+
+  const mostrando = inputSenha.type === 'text';
+  inputSenha.type = mostrando ? 'password' : 'text';
+  iconOpen.style.display = mostrando ? 'block' : 'none';
+  iconClosed.style.display = mostrando ? 'none' : 'block';
 }
 
 // ==========================================================
@@ -72,6 +94,8 @@ function bindEvents() {
   document.getElementById('login-form').addEventListener('submit', fazerLogin);
   document.getElementById('btn-logout').addEventListener('click', fazerLogout);
   document.getElementById('btn-theme').addEventListener('click', alternarTema);
+  document.getElementById('btn-theme-login').addEventListener('click', alternarTema);
+  document.getElementById('btn-toggle-senha').addEventListener('click', alternarVisualizacaoSenha);
 
   document.querySelectorAll('[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => abrirAba(btn.getAttribute('data-tab')));
@@ -145,7 +169,6 @@ function getDataHojeISO() {
 }
 
 function inicializarFiltrosData() {
-  // Inicia filtrando o dia de hoje para mostrar imediatamente quantos saíram e voltaram hoje
   document.getElementById('filtro-data').value = getDataHojeISO();
 
   const selAno = document.getElementById('filtro-ano');
@@ -167,22 +190,44 @@ function obterDataISORegistro(h) {
 }
 
 // ==========================================================
-// AUTENTICAÇÃO PERSISTENTE (Usuário + Senha Matrícula)
+// AUTENTICAÇÃO PERSISTENTE IMEDIATA (NÃO VOLTA AO LOGIN NO F5)
 // ==========================================================
 async function verificarSessaoSalva() {
   const salva = localStorage.getItem('ellca_gate_auth_v5');
   if (!salva) return;
 
   try {
-    const creds = JSON.parse(salva);
-    const res = await chamarAPI({ acao: 'login', login: creds.login, senha: creds.senha });
+    const sessaoSalva = JSON.parse(salva);
+    if (!sessaoSalva || !sessaoSalva.login || !sessaoSalva.senha) return;
+
+    // 1. Libera a tela imediatamente ao atualizar (F5), sem voltar para o login
+    sessaoAtual = sessaoSalva;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-shell').style.display = 'block';
+    document.getElementById('user-badge-info').innerText =
+      `${sessaoSalva.nomeExibicao || sessaoSalva.login} • ${sessaoSalva.perfil || 'PORTARIA'}`;
+
+    // Carrega cache local se existir enquanto busca da planilha
+    const cacheDados = localStorage.getItem('ellca_gate_dados_cache');
+    if (cacheDados) {
+      try {
+        aplicarDadosNaTela(JSON.parse(cacheDados));
+      } catch (_) {}
+    }
+
+    // 2. Sincroniza com a planilha em segundo plano
+    const res = await chamarAPI({ acao: 'login', login: sessaoSalva.login, senha: sessaoSalva.senha });
     if (res.sucesso) {
-      liberarApp(creds, res.usuario, res.dados);
-    } else {
-      localStorage.removeItem('ellca_gate_auth_v5');
+      const novaSessao = { ...sessaoSalva, ...res.usuario };
+      localStorage.setItem('ellca_gate_auth_v5', JSON.stringify(novaSessao));
+      localStorage.setItem('ellca_gate_dados_cache', JSON.stringify(res.dados));
+      liberarApp(novaSessao, res.usuario, res.dados);
+    } else if (res.mensagem && res.mensagem.toLowerCase().includes('inválidos')) {
+      // Só desloga se a senha/status realmente foi revogado na planilha
+      fazerLogout();
     }
   } catch (e) {
-    localStorage.removeItem('ellca_gate_auth_v5');
+    // Em caso de oscilação momentânea de internet ao atualizar, mantém o usuário logado
   }
 }
 
@@ -201,8 +246,9 @@ async function fazerLogin(e) {
     const res = await chamarAPI({ acao: 'login', login, senha });
     if (!res.sucesso) throw new Error(res.mensagem);
 
-    const creds = { login, senha };
+    const creds = { login, senha, ...res.usuario };
     localStorage.setItem('ellca_gate_auth_v5', JSON.stringify(creds));
+    localStorage.setItem('ellca_gate_dados_cache', JSON.stringify(res.dados));
     liberarApp(creds, res.usuario, res.dados);
   } catch (err) {
     errEl.innerText = err.message;
@@ -225,6 +271,7 @@ function fazerLogout() {
   fecharCamera();
   sessaoAtual = null;
   localStorage.removeItem('ellca_gate_auth_v5');
+  localStorage.removeItem('ellca_gate_dados_cache');
   document.getElementById('login-senha').value = '';
   document.getElementById('app-shell').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
@@ -244,6 +291,7 @@ async function atualizarDados() {
   try {
     const res = await chamarAPI({ acao: 'dados', login: sessaoAtual.login, senha: sessaoAtual.senha });
     if (res.sucesso) {
+      localStorage.setItem('ellca_gate_dados_cache', JSON.stringify(res.dados));
       aplicarDadosNaTela(res.dados);
       showAlert('Dados sincronizados com a planilha.', 'success');
     }
@@ -519,7 +567,7 @@ function onInputMatricula() {
 async function enviarRegistro() {
   if (!sessaoAtual) return;
   const placa = document.getElementById('select-placa').value;
-  const km = document.getElementById('input-km').value.trim(); // Opcional
+  const km = document.getElementById('input-km').value.trim();
   const valorMotorista = document.getElementById('input-matricula').value.trim();
   const equipeInformada = document.getElementById('input-equipe').value.trim().toUpperCase();
   const obs = document.getElementById('input-obs').value.trim();
@@ -545,14 +593,13 @@ async function enviarRegistro() {
       equipe: equipeInformada || '-',
       modelo: v.modelo,
       tipo: movimentoSelecionado,
-      km: km, // Envia vazio se não informado
+      km: km,
       matricula: matriculaFinal,
       motorista: nomeMotoristaFinal,
       obs: obs
     });
     if (!res.sucesso) throw new Error(res.mensagem);
 
-    // Zera todos os campos do formulário
     document.getElementById('select-placa').value = '';
     document.getElementById('vehicle-card').style.display = 'none';
     document.getElementById('input-km').value = '';
@@ -561,10 +608,9 @@ async function enviarRegistro() {
     document.getElementById('input-equipe').value = '';
     document.getElementById('input-obs').value = '';
 
-    // Atualiza os dados, feed lateral e dashboard
+    localStorage.setItem('ellca_gate_dados_cache', JSON.stringify(res.dadosAtualizados));
     aplicarDadosNaTela(res.dadosAtualizados);
 
-    // Exibe a tela de confirmação com botão para Fazer Novo Registro
     document.getElementById('form-portaria-wrapper').style.display = 'none';
     document.getElementById('sucesso-titulo').innerText = res.mensagem;
     document.getElementById('sucesso-detalhe').innerText =
@@ -596,10 +642,10 @@ function renderRecentList() {
     return;
   }
   container.innerHTML = ultimos.map(h => `
-    <div class="recent-item" style="border-left:4px solid ${h.tipo === 'SAÍDA' ? 'var(--warning)' : 'var(--success)'};">
+    <div class="recent-item" style="border-left:4px solid ${h.tipo === 'SAÍDA' ? '#0284c7' : '#1e3a8a'};">
       <div style="display:flex; justify-content:space-between; font-weight:700; font-size:13px;">
         <span>${h.placa}${h.equipe && h.equipe !== '-' ? ' • ' + h.equipe : ''}</span>
-        <span style="color:${h.tipo === 'SAÍDA' ? 'var(--warning)' : 'var(--success)'}">${h.tipo}</span>
+        <span style="color:${h.tipo === 'SAÍDA' ? '#0284c7' : '#3b82f6'}">${h.tipo}</span>
       </div>
       <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
         ${h.motorista} • <strong>${h.km > 0 ? h.km.toLocaleString('pt-BR') + ' km' : 'KM não inf.'}</strong>
@@ -609,20 +655,27 @@ function renderRecentList() {
   `).join('');
 }
 
+// ==========================================================
+// DASHBOARD COM PALETA AZUL ELLCA & RÓTULOS DE DADOS
+// ==========================================================
 function renderDashboard() {
   const lista = appData.listaVeiculos;
   const emCampoAgora = lista.filter(v => v.ultimoMovimento === 'SAÍDA').length;
   const naBaseAgora = lista.length - emCampoAgora;
   const isLight = document.body.classList.contains('light-theme');
-  const corTextoGrafico = isLight ? '#475569' : '#94a3b8';
+  const corTextoGrafico = isLight ? '#334155' : '#cbd5e1';
 
-  // Leitura dos filtros Dia / Mês / Ano
-  const fData = document.getElementById('filtro-data').value; // yyyy-MM-dd
-  const fMes = document.getElementById('filtro-mes').value;   // MM
-  const fAno = document.getElementById('filtro-ano').value;   // yyyy
+  // Cores oficiais da logo ELLCA (Azul Claro / Ciano + Azul Marinho Escuro)
+  const azulClaroEllca = '#0284c7';
+  const azulEscuroEllca = '#0f294a';
+  const azulMedioEllca = '#1d4ed8';
+
+  const fData = document.getElementById('filtro-data').value;
+  const fMes = document.getElementById('filtro-mes').value;
+  const fAno = document.getElementById('filtro-ano').value;
 
   const historicoFiltrado = appData.historico.filter(h => {
-    const iso = obterDataISORegistro(h); // yyyy-MM-dd
+    const iso = obterDataISORegistro(h);
     if (!iso) return false;
     const [anoReg, mesReg] = iso.split('-');
 
@@ -633,7 +686,6 @@ function renderDashboard() {
     return true;
   });
 
-  // Atualiza rótulo do período exibido
   const labelPeriodo = document.getElementById('filtro-periodo-label');
   if (fData) {
     const [y, m, d] = fData.split('-');
@@ -644,7 +696,6 @@ function renderDashboard() {
     labelPeriodo.innerText = 'Exibindo: Todo o histórico';
   }
 
-  // Contagem de Saídas e Entradas no período filtrado
   const saidasPeriodo = historicoFiltrado.filter(h => h.tipo === 'SAÍDA').length;
   const entradasPeriodo = historicoFiltrado.filter(h => h.tipo === 'ENTRADA').length;
   const kmRodadoPeriodo = historicoFiltrado.reduce((acc, h) => acc + (h.tipo === 'ENTRADA' && h.kmRodado > 0 ? h.kmRodado : 0), 0);
@@ -664,13 +715,29 @@ function renderDashboard() {
     type: 'bar',
     data: {
       labels: Object.keys(tipos),
-      datasets: [{ label: 'Veículos', data: Object.values(tipos), backgroundColor: '#3b82f6', borderRadius: 6 }]
+      datasets: [{
+        label: 'Veículos',
+        data: Object.values(tipos),
+        backgroundColor: [azulClaroEllca, azulEscuroEllca, azulMedioEllca, '#0ea5e9'],
+        borderRadius: 6
+      }]
     },
     options: {
-      plugins: { legend: { display: false } },
+      layout: { padding: { top: 24 } },
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          display: true,
+          anchor: 'end',
+          align: 'top',
+          color: isLight ? '#0f172a' : '#f8fafc',
+          font: { weight: 'bold', size: 12 },
+          formatter: (val) => val
+        }
+      },
       scales: {
         x: { ticks: { color: corTextoGrafico } },
-        y: { ticks: { color: corTextoGrafico } }
+        y: { ticks: { color: corTextoGrafico }, beginAtZero: true }
       }
     }
   });
@@ -680,10 +747,30 @@ function renderDashboard() {
     type: 'doughnut',
     data: {
       labels: ['Na Base / Pátio', 'Em Campo'],
-      datasets: [{ data: [naBaseAgora, emCampoAgora], backgroundColor: ['#10b981', '#f59e0b'], borderWidth: 0 }]
+      datasets: [{
+        data: [naBaseAgora, emCampoAgora],
+        backgroundColor: [azulEscuroEllca, azulClaroEllca],
+        borderColor: isLight ? '#ffffff' : '#0f172a',
+        borderWidth: 2
+      }]
     },
     options: {
-      plugins: { legend: { labels: { color: isLight ? '#0f172a' : '#f1f5f9' } } }
+      plugins: {
+        legend: {
+          labels: { color: isLight ? '#0f172a' : '#f1f5f9', font: { weight: '600' } }
+        },
+        datalabels: {
+          display: true,
+          color: '#ffffff',
+          font: { weight: 'bold', size: 13 },
+          formatter: (val, ctx) => {
+            if (!val) return '';
+            const total = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+            const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+            return `${val} (${pct}%)`;
+          }
+        }
+      }
     }
   });
 
