@@ -1,0 +1,767 @@
+/* ========================================================================= */
+/* 1. VARIÁVEIS GLOBAIS (DESIGN TOKENS DO TEMA DARK MODE)                    */
+/* ========================================================================= */
+/* :root define variáveis acessíveis em todo o documento para facilitar a troca de paleta */
+:root {
+  --bg-body: #090d16;         /* Cor de fundo principal da página (azul-marinho quase preto) */
+  --bg-card: #111827;         /* Cor de fundo dos cartões, cabeçalho e modais */
+  --bg-input: #1e293b;        /* Cor de fundo dos campos de texto, selects e botões secundários */
+  --border: #283548;          /* Cor padrão das bordas sutis para separar blocos */
+  --text-main: #f8fafc;       /* Cor principal dos textos (branco gelo, evita cansaço visual) */
+  --text-muted: #94a3b8;      /* Cor secundária para legendas, rótulos e subtítulos */
+  --primary: #3b82f6;         /* Azul principal de destaque e botões ativos */
+  --primary-dark: #1d4ed8;    /* Tom mais escuro do azul para gradientes e borda da placa */
+  --success: #10b981;         /* Verde esmeralda para status "No Pátio", "Entrada" e confirmações */
+  --warning: #f59e0b;         /* Laranja/âmbar para status "Em Campo", "Saída" e alertas de prazo */
+  --danger: #ef4444;          /* Vermelho para erros de validação, bloqueios e botão Sair */
+  --radius: 14px;             /* Arredondamento padrão das bordas dos cartões principais */
+}
+
+/* ========================================================================= */
+/* 2. RESET E CONFIGURAÇÃO BASE DA PÁGINA                                    */
+/* ========================================================================= */
+/* Garante que padding e bordas não aumentem a largura total dos elementos */
+* {
+  box-sizing: border-box;     /* Inclui borda e preenchimento interno no cálculo de largura/altura */
+  margin: 0;                  /* Remove margens externas padrão dos navegadores */
+  padding: 0;                 /* Remove espaçamentos internos padrão dos navegadores */
+  font-family: 'Inter', sans-serif; /* Aplica a fonte moderna 'Inter' em toda a interface */
+}
+
+/* Estilização do corpo da página */
+body {
+  background: var(--bg-body); /* Aplica o fundo escuro definido na variável */
+  color: var(--text-main);    /* Define a cor padrão do texto */
+  min-height: 100vh;          /* Garante que o fundo ocupe no mínimo 100% da altura da tela */
+  padding-bottom: 84px;       /* Espaço extra no rodapé para a barra fixa mobile não cobrir o botão */
+}
+
+/* ========================================================================= */
+/* 3. TELA DE LOGIN (OVERLAY DE BLOQUEIO ANTES DE LIBERAR O SISTEMA)         */
+/* ========================================================================= */
+/* Contêiner que centraliza o cartão de login na tela inteira */
+.login-overlay {
+  min-height: 100vh;          /* Ocupa toda a altura visível do celular ou monitor */
+  display: flex;              /* Ativa Flexbox para centralização perfeita */
+  align-items: center;        /* Centraliza verticalmente */
+  justify-content: center;    /* Centraliza horizontalmente */
+  padding: 20px;              /* Margem de segurança nas bordas em telas pequenas */
+  /* Gradiente radial sutil dando profundidade tecnológica ao fundo do login */
+  background: radial-gradient(circle at top, #172554 0%, #090d16 65%);
+}
+
+/* Cartão onde ficam os campos de matrícula e PIN */
+.login-card {
+  width: 100%;                /* Ocupa 100% da largura disponível até o limite de max-width */
+  max-width: 400px;           /* Limita a largura no desktop para manter proporção elegante */
+  background: var(--bg-card); /* Fundo escuro elevado */
+  border: 1px solid var(--border); /* Borda fina para contorno */
+  border-radius: 18px;        /* Cantos bem arredondados */
+  padding: 30px 24px;         /* Espaçamento interno confortável */
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6); /* Sombra profunda para destacar o cartão */
+  text-align: center;         /* Centraliza logo, título e descrição */
+}
+
+/* Selo visual "ELLCA GATE" no topo do login */
+.login-logo {
+  display: inline-block;      /* Permite aplicar padding e largura ajustada ao texto */
+  background: linear-gradient(135deg, #2563eb, #06b6d4); /* Gradiente azul-ciano */
+  padding: 8px 16px;          /* Preenchimento interno do selo */
+  border-radius: 10px;        /* Cantos arredondados */
+  font-weight: 800;           /* Negrito extra */
+  font-size: 14px;            /* Tamanho da fonte */
+  letter-spacing: 1px;        /* Espaçamento entre letras para visual institucional */
+  margin-bottom: 16px;        /* Distância até o título abaixo */
+}
+
+/* Título principal da tela de login */
+.login-card h2 {
+  font-size: 20px;            /* Tamanho do título */
+  font-weight: 800;           /* Peso forte */
+  margin-bottom: 8px;         /* Espaço inferior */
+}
+
+/* Subtítulo explicativo do login */
+.login-card p {
+  font-size: 13px;            /* Texto discreto */
+  color: var(--text-muted);   /* Cor cinza-azulada suave */
+  margin-bottom: 22px;        /* Espaço antes dos campos */
+  line-height: 1.5;           /* Altura da linha para boa leitura */
+}
+
+/* Alinha os rótulos e inputs do login à esquerda */
+.login-card .form-group {
+  text-align: left;           /* Sobrescreve o text-align: center do cartão */
+}
+
+/* ========================================================================= */
+/* 4. CABEÇALHO FIXO (TOPBAR) E NAVEGAÇÃO DESKTOP                            */
+/* ========================================================================= */
+/* Barra superior fixa no topo durante a rolagem */
+.topbar {
+  background: rgba(17, 24, 39, 0.92); /* Fundo semitransparente */
+  backdrop-filter: blur(12px); /* Efeito de vidro fosco (glassmorphism) ao rolar */
+  border-bottom: 1px solid var(--border); /* Linha divisória inferior */
+  padding: 14px 20px;         /* Espaçamento interno */
+  position: sticky;           /* Fixa a barra no topo ao rolar a página */
+  top: 0;                     /* Cola exatamente no topo (0px) */
+  z-index: 50;                /* Garante que fique acima dos cartões e tabelas */
+  display: flex;              /* Alinha marca à esquerda e menu à direita */
+  justify-content: space-between; /* Empurra os blocos para as extremidades */
+  align-items: center;        /* Centraliza verticalmente os itens */
+}
+
+/* Bloco esquerdo com logo e nome do operador */
+.brand {
+  display: flex;              /* Coloca o badge ao lado dos textos */
+  align-items: center;        /* Alinha verticalmente ao centro */
+  gap: 12px;                  /* Espaço entre o badge e o título */
+}
+
+/* Badge azul do cabeçalho */
+.brand-badge {
+  background: linear-gradient(135deg, #2563eb, #06b6d4); /* Gradiente azul vibrante */
+  padding: 8px 12px;          /* Espaçamento interno */
+  border-radius: 10px;        /* Cantos arredondados */
+  font-weight: 800;           /* Negrito forte */
+  font-size: 13px;            /* Tamanho compacto */
+}
+
+/* Título do sistema no cabeçalho */
+.brand h1 {
+  font-size: 15px;            /* Tamanho equilibrado para caber bem no celular */
+  font-weight: 700;           /* Negrito */
+}
+
+/* Linha de identificação do operador logado */
+.brand span {
+  font-size: 12px;            /* Fonte menor para detalhe */
+  color: #38bdf8;             /* Azul claro destacando quem está logado */
+  display: block;             /* Quebra para a linha de baixo do h1 */
+  font-weight: 500;           /* Peso médio */
+}
+
+/* Agrupador do menu de abas e botão Sair */
+.topbar-right {
+  display: flex;              /* Alinha abas e botão Sair lado a lado */
+  align-items: center;        /* Centraliza verticalmente */
+  gap: 10px;                  /* Espaço entre eles */
+}
+
+/* Contêiner estilo "pílula" para as abas no Desktop */
+.nav-tabs {
+  display: flex;              /* Botões lado a lado */
+  gap: 6px;                   /* Espaço entre os botões */
+  background: var(--bg-input); /* Fundo escuro agrupador */
+  padding: 4px;               /* Margem interna */
+  border-radius: 12px;        /* Bordas arredondadas */
+}
+
+/* Botão individual de aba */
+.nav-btn {
+  background: transparent;    /* Transparente quando inativo */
+  border: none;               /* Sem borda */
+  color: var(--text-muted);   /* Texto discreto quando inativo */
+  padding: 8px 14px;          /* Área de clique confortável */
+  border-radius: 9px;         /* Cantos arredondados */
+  font-size: 13px;            /* Tamanho legível */
+  font-weight: 600;           /* Seminegrito */
+  cursor: pointer;            /* Cursor de mãozinha ao passar o mouse */
+}
+
+/* Estilo da aba selecionada atualmente */
+.nav-btn.active {
+  background: var(--primary); /* Destaque azul */
+  color: #fff;                /* Texto branco puro */
+}
+
+/* Botão vermelho discreto para encerrar sessão */
+.btn-logout {
+  background: rgba(239, 68, 68, 0.15); /* Fundo vermelho translúcido */
+  border: 1px solid rgba(239, 68, 68, 0.4); /* Borda vermelha suave */
+  color: #fca5a5;             /* Texto vermelho claro */
+  padding: 8px 12px;          /* Espaçamento interno */
+  border-radius: 10px;        /* Cantos arredondados */
+  font-size: 12px;            /* Fonte compacta */
+  font-weight: 700;           /* Negrito */
+  cursor: pointer;            /* Cursor clicável */
+}
+
+/* ========================================================================= */
+/* 5. ESTRUTURA DE CONTEÚDO, ABAS E GRADE RESPONSIVA                         */
+/* ========================================================================= */
+/* Contêiner central da aplicação */
+.container {
+  max-width: 1280px;          /* Largura máxima em monitores grandes */
+  margin: 22px auto;          /* Centraliza horizontalmente e dá respiro no topo */
+  padding: 0 16px;            /* Margem lateral em telas menores */
+}
+
+/* Seções de visualização (Portaria, Dashboard, Frota) - ocultas por padrão */
+.view-section {
+  display: none;              /* Esconde as abas inativas */
+  animation: fadeIn 0.2s ease; /* Animação suave ao trocar de aba */
+}
+
+/* Exibe apenas a aba que estiver com a classe .active */
+.view-section.active {
+  display: block;             /* Torna a seção visível */
+}
+
+/* Definição da animação de entrada suave */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); } /* Começa levemente deslocada e transparente */
+  to   { opacity: 1; transform: translateY(0); }   /* Termina na posição original e opaca */
+}
+
+/* Grade da tela de Portaria: 1 coluna no celular */
+.portaria-grid {
+  display: grid;              /* Ativa CSS Grid */
+  grid-template-columns: 1fr; /* Uma única coluna ocupando 100% no mobile */
+  gap: 20px;                  /* Espaço entre o formulário e o feed lateral */
+  max-width: 980px;           /* Largura ideal para leitura no desktop */
+  margin: 0 auto;             /* Centraliza na tela */
+}
+
+/* Media Query: aplica 2 colunas apenas em telas com largura mínima de 860px (Desktop/Tablet) */
+@media (min-width: 860px) {
+  .portaria-grid {
+    grid-template-columns: 1.25fr 0.75fr; /* Formulário maior à esquerda (62%) e feed à direita (38%) */
+  }
+}
+
+/* ========================================================================= */
+/* 6. CARTÕES, FORMULÁRIOS E CAMPOS DE ENTRADA                               */
+/* ========================================================================= */
+/* Estilo padrão dos cartões da interface */
+.card {
+  background: var(--bg-card); /* Fundo do cartão */
+  border: 1px solid var(--border); /* Borda sutil */
+  border-radius: var(--radius); /* Arredondamento padrão */
+  padding: 20px;              /* Espaçamento interno */
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); /* Sombra suave */
+}
+
+/* Cabeçalho interno de cada cartão */
+.card-title {
+  font-size: 15px;            /* Tamanho do título da seção */
+  font-weight: 700;           /* Negrito */
+  margin-bottom: 16px;        /* Espaço até o conteúdo abaixo */
+  display: flex;              /* Alinha título e relógio/botão na mesma linha */
+  justify-content: space-between; /* Um em cada ponta */
+  align-items: center;        /* Centralizados verticalmente */
+}
+
+/* Relógio digital monoespaçado (evita que os números fiquem "pulando" de largura) */
+.muted-clock {
+  font-size: 12px;            /* Tamanho discreto */
+  color: var(--text-muted);   /* Cor suave */
+  font-family: 'JetBrains Mono', monospace; /* Fonte de largura fixa */
+}
+
+/* Espaçamento padrão entre grupos de campos do formulário */
+.form-group {
+  margin-bottom: 16px;        /* Separa cada etapa do preenchimento */
+}
+
+/* Rótulos acima dos campos */
+label {
+  display: block;             /* Ocupa linha própria acima do input */
+  font-size: 11px;            /* Compacto */
+  font-weight: 700;           /* Negrito */
+  color: var(--text-muted);   /* Cor secundária */
+  margin-bottom: 6px;         /* Distância até a caixa do input */
+  text-transform: uppercase;  /* Letras maiúsculas para hierarquia visual */
+  letter-spacing: 0.5px;      /* Leve espaçamento entre letras */
+}
+
+/* Estilo unificado para caixas de texto e listas suspensas */
+input, select {
+  width: 100%;                /* Ocupa toda a largura do grupo */
+  background: var(--bg-input); /* Fundo contrastante com o cartão */
+  border: 1px solid var(--border); /* Borda discreta */
+  color: var(--text-main);    /* Texto claro */
+  padding: 13px 14px;         /* Altura confortável para toque com o dedo no celular */
+  border-radius: 10px;        /* Cantos arredondados */
+  font-size: 15px;            /* Tamanho >= 15px evita zoom automático no iPhone */
+  outline: none;              /* Remove contorno padrão azulado do navegador */
+}
+
+/* Destaque visual quando o usuário clica/foca em um campo */
+input:focus, select:focus {
+  border-color: var(--primary); /* Borda fica azul brilhante */
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); /* Anel externo suave de foco */
+}
+
+/* ========================================================================= */
+/* 7. BOTÃO DE CÂMERA E VIEWPORT DO SCANNER OCR DE PLACAS                    */
+/* ========================================================================= */
+/* Linha flexível que coloca o select da placa ao lado do botão "Ler Placa" */
+.plate-input-row {
+  display: flex;              /* Coloca lado a lado */
+  gap: 8px;                   /* Espaço entre o select e o botão */
+}
+
+/* Faz o select ocupar todo o espaço restante da linha */
+.plate-input-row select {
+  flex: 1;                    /* Cresce para preencher o espaço disponível */
+}
+
+/* Botão azul gradiente para acionar a câmera */
+.btn-camera {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb); /* Gradiente azul-céu para azul-royal */
+  color: #fff;                /* Ícone e texto brancos */
+  border: none;               /* Sem borda */
+  border-radius: 10px;        /* Cantos arredondados */
+  padding: 0 14px;            /* Espaçamento horizontal */
+  font-weight: 700;           /* Negrito */
+  font-size: 13px;            /* Tamanho legível */
+  cursor: pointer;            /* Cursor clicável */
+  display: flex;              /* Alinha ícone SVG e texto */
+  align-items: center;        /* Centraliza verticalmente */
+  gap: 6px;                   /* Espaço entre o ícone e o texto */
+  white-space: nowrap;        /* Impede que o texto quebre em duas linhas */
+}
+
+/* Caixa externa do leitor de câmera */
+.camera-panel {
+  background: #000;           /* Fundo preto para destacar o vídeo */
+  border: 2px solid var(--primary); /* Borda azul indicando modo scanner ativo */
+  border-radius: 12px;        /* Cantos arredondados */
+  overflow: hidden;           /* Corta o vídeo nas bordas arredondadas */
+  margin-bottom: 16px;        /* Espaço abaixo do painel */
+}
+
+/* Área visível do vídeo ao vivo */
+.camera-viewport {
+  position: relative;         /* Permite posicionar a mira (scan-overlay) por cima do vídeo */
+  width: 100%;                /* Largura total do cartão */
+  height: 220px;              /* Altura ideal para enquadrar placas no celular */
+  background: #000;           /* Fundo preto enquanto a câmera carrega */
+  overflow: hidden;           /* Evita transbordamento */
+}
+
+/* Elemento de vídeo que exibe a câmera traseira */
+#camera-video {
+  width: 100%;                /* Preenche toda a largura */
+  height: 100%;               /* Preenche toda a altura */
+  object-fit: cover;          /* Preenche o quadro sem distorcer a proporção da imagem */
+}
+
+/* Máscara escura sobreposta ao vídeo para guiar o enquadramento */
+.scan-overlay {
+  position: absolute;         /* Flutua exatamente sobre o vídeo */
+  inset: 0;                   /* Ocupa top:0, right:0, bottom:0, left:0 */
+  background: rgba(0, 0, 0, 0.45); /* Escurece levemente as bordas */
+  display: flex;              /* Centraliza o retângulo de mira */
+  align-items: center;        /* Centro vertical */
+  justify-content: center;    /* Centro horizontal */
+}
+
+/* Retângulo azul onde o porteiro deve encaixar a placa do caminhão */
+.scan-guide {
+  width: 78%;                 /* Proporção horizontal de uma placa automotiva */
+  max-width: 280px;           /* Limite máximo em telas maiores */
+  height: 84px;               /* Proporção vertical de uma placa */
+  border: 2.5px solid #38bdf8; /* Borda azul neon de mira */
+  border-radius: 8px;         /* Cantos levemente arredondados */
+  /* Sombra gigante externa cria efeito de "recorte iluminado" no centro */
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.4);
+  position: relative;         /* Referência para posicionar a etiqueta acima */
+  display: flex;              /* Centraliza a etiqueta */
+  justify-content: center;    /* Centro horizontal */
+}
+
+/* Etiqueta "ENQUADRE A PLACA AQUI" acima da mira */
+.guide-label {
+  position: absolute;         /* Posicionada fora da borda superior da mira */
+  top: -22px;                 /* 22px acima do retângulo */
+  background: #0284c7;        /* Fundo azul sólido */
+  color: #fff;                /* Texto branco */
+  font-size: 10px;            /* Fonte pequena e nítida */
+  font-weight: 800;           /* Negrito extra */
+  padding: 2px 8px;           /* Espaçamento interno */
+  border-radius: 4px;         /* Cantos arredondados */
+}
+
+/* Barra de status abaixo do vídeo informando o progresso do OCR */
+.camera-status {
+  padding: 8px 12px;          /* Espaçamento interno */
+  font-size: 12px;            /* Fonte compacta */
+  text-align: center;         /* Centralizado */
+  background: #0f172a;        /* Fundo escuro */
+  color: #7dd3fc;             /* Texto azul claro */
+  font-weight: 600;           /* Seminegrito */
+}
+
+/* Grade de botões de ação da câmera ("Capturar" e "Fechar") */
+.camera-actions {
+  display: grid;              /* Divide em colunas proporcionais */
+  grid-template-columns: 2fr 1fr; /* Botão Capturar tem o dobro da largura do Fechar */
+  gap: 8px;                   /* Espaço entre os botões */
+  padding: 10px;              /* Margem interna */
+  background: #0f172a;        /* Mesmo fundo da barra de status */
+}
+
+/* Botão verde de captura e leitura OCR */
+.btn-capture {
+  background: var(--success); /* Verde destaque */
+  color: #052e16;             /* Verde bem escuro para alto contraste de leitura */
+  border: none;               /* Sem borda */
+  padding: 11px;              /* Área de toque grande */
+  border-radius: 8px;         /* Cantos arredondados */
+  font-weight: 800;           /* Negrito forte */
+  font-size: 13px;            /* Tamanho legível */
+  cursor: pointer;            /* Cursor clicável */
+}
+
+/* Botão cinza para fechar a câmera sem capturar */
+.btn-cancel-cam {
+  background: #334155;        /* Cinza ardósia */
+  color: #fff;                /* Texto branco */
+  border: none;               /* Sem borda */
+  padding: 11px;              /* Mesma altura do botão Capturar */
+  border-radius: 8px;         /* Cantos arredondados */
+  font-weight: 600;           /* Seminegrito */
+  font-size: 13px;            /* Tamanho legível */
+  cursor: pointer;            /* Cursor clicável */
+}
+
+/* ========================================================================= */
+/* 8. BOTÕES DE SAÍDA / ENTRADA E CARTÃO DE RESUMO DO VEÍCULO                */
+/* ========================================================================= */
+/* Grade 50%/50% para os botões de Saída e Entrada */
+.mov-toggle {
+  display: grid;              /* Grid de 2 colunas iguais */
+  grid-template-columns: 1fr 1fr; /* Cada botão ocupa metade da largura */
+  gap: 10px;                  /* Espaço entre eles */
+}
+
+/* Estilo base dos botões de movimento quando não selecionados */
+.mov-option {
+  padding: 13px;              /* Altura confortável para toque */
+  border-radius: 10px;        /* Cantos arredondados */
+  border: 2px solid var(--border); /* Borda neutra */
+  background: var(--bg-input); /* Fundo escuro padrão */
+  text-align: center;         /* Texto centralizado */
+  font-weight: 700;           /* Negrito */
+  font-size: 13px;            /* Tamanho legível */
+  cursor: pointer;            /* Cursor clicável */
+  color: var(--text-muted);   /* Texto apagado quando inativo */
+}
+
+/* Estilo ativo quando "SAÍDA DA BASE" está selecionado */
+.mov-option.selected-saida {
+  border-color: var(--warning); /* Borda laranja/âmbar */
+  background: rgba(245, 158, 11, 0.15); /* Fundo laranja translúcido */
+  color: #fbbf24;             /* Texto dourado vibrante */
+}
+
+/* Estilo ativo quando "RETORNO / ENTRADA" está selecionado */
+.mov-option.selected-entrada {
+  border-color: var(--success); /* Borda verde */
+  background: rgba(16, 185, 129, 0.15); /* Fundo verde translúcido */
+  color: #34d399;             /* Texto verde claro */
+}
+
+/* Cartão resumo exibido logo abaixo da seleção de placa */
+.vehicle-banner {
+  background: linear-gradient(135deg, #1e293b, #0f172a); /* Gradiente escuro sutil */
+  border: 1px solid #334155;  /* Borda destacada */
+  border-radius: 12px;        /* Cantos arredondados */
+  padding: 14px;              /* Espaçamento interno */
+  margin-bottom: 16px;        /* Espaço antes do próximo campo */
+}
+
+/* Linha superior do cartão do veículo (Placa à esquerda, Status à direita) */
+.vehicle-header {
+  display: flex;              /* Alinha lado a lado */
+  justify-content: space-between; /* Extremidades opostas */
+  align-items: center;        /* Centralizados verticalmente */
+  margin-bottom: 10px;        /* Espaço até os metadados */
+}
+
+/* Visual estilizado imitando placa padrão Mercosul (fundo branco + faixa azul no topo) */
+.plate-badge {
+  background: #fff;           /* Fundo branco da placa */
+  color: #0f172a;             /* Caracteres pretos */
+  font-family: 'JetBrains Mono', monospace; /* Fonte técnica monoespaçada */
+  font-weight: 800;           /* Negrito forte */
+  padding: 4px 10px;          /* Espaçamento interno */
+  border-radius: 6px;         /* Cantos levemente arredondados */
+  font-size: 15px;            /* Tamanho destacado */
+  border-top: 4px solid #1d4ed8; /* Faixa azul superior característica do Mercosul */
+}
+
+/* Pílula de status ("EM CAMPO" ou "NO PÁTIO") */
+.status-pill {
+  font-size: 11px;            /* Texto compacto */
+  font-weight: 700;           /* Negrito */
+  padding: 4px 10px;          /* Espaçamento interno */
+  border-radius: 99px;        /* Formato totalmente arredondado (pílula) */
+}
+
+/* Cores da pílula quando o veículo está na rua */
+.pill-campo {
+  background: rgba(245, 158, 11, 0.2); /* Fundo âmbar suave */
+  color: #fbbf24;             /* Texto âmbar */
+}
+
+/* Cores da pílula quando o veículo está na garagem */
+.pill-base {
+  background: rgba(16, 185, 129, 0.2); /* Fundo verde suave */
+  color: #34d399;             /* Texto verde */
+}
+
+/* Grade 2x2 com Equipe, Modelo, Último KM e Último Condutor */
+.vehicle-meta {
+  display: grid;              /* Ativa grid */
+  grid-template-columns: 1fr 1fr; /* Duas colunas iguais */
+  gap: 8px;                   /* Espaço entre as células */
+  font-size: 12px;            /* Tamanho dos rótulos */
+  color: var(--text-muted);   /* Cor discreta para os rótulos */
+}
+
+/* Valores em destaque dentro dos metadados do veículo */
+.vehicle-meta strong {
+  color: var(--text-main);    /* Branco claro para leitura rápida */
+  display: block;             /* Quebra para baixo do rótulo */
+  font-size: 13px;            /* Ligeiramente maior que o rótulo */
+}
+
+/* Caixa azulada que aparece ao digitar uma matrícula válida de motorista */
+.driver-preview {
+  margin-top: 8px;            /* Espaço abaixo do input de matrícula */
+  padding: 10px 12px;         /* Espaçamento interno */
+  border-radius: 8px;         /* Cantos arredondados */
+  background: rgba(59, 130, 246, 0.1); /* Fundo azul translúcido */
+  border: 1px solid rgba(59, 130, 246, 0.3); /* Borda azul sutil */
+  font-size: 13px;            /* Tamanho do nome do motorista */
+  display: flex;              /* Alinha nome à esquerda e CNH à direita */
+  justify-content: space-between; /* Extremidades opostas */
+  align-items: center;        /* Centralizado verticalmente */
+}
+
+/* Texto secundário da categoria da CNH */
+.driver-cnh {
+  font-size: 11px;            /* Fonte menor */
+  color: var(--text-muted);   /* Cor secundária */
+}
+
+/* Botão principal de confirmação ("Confirmar Registro" / "Entrar no Sistema") */
+.btn-submit {
+  width: 100%;                /* Largura total do cartão */
+  padding: 15px;              /* Botão alto e fácil de tocar no celular */
+  background: linear-gradient(135deg, #2563eb, #1d4ed8); /* Gradiente azul forte */
+  color: #fff;                /* Texto branco */
+  border: none;               /* Sem borda */
+  border-radius: 12px;        /* Cantos arredondados */
+  font-size: 15px;            /* Tamanho destacado */
+  font-weight: 700;           /* Negrito */
+  cursor: pointer;            /* Cursor clicável */
+}
+
+/* Estado desabilitado enquanto aguarda resposta da planilha */
+.btn-submit:disabled {
+  opacity: 0.5;               /* Deixa o botão semitransparente */
+  cursor: not-allowed;        /* Indica visualmente que está processando */
+}
+
+/* Botão discreto "Atualizar" no feed lateral */
+.btn-ghost {
+  background: var(--bg-input); /* Fundo escuro */
+  border: 1px solid var(--border); /* Borda fina */
+  color: var(--text-muted);   /* Texto discreto */
+  padding: 5px 10px;          /* Compacto */
+  border-radius: 8px;         /* Cantos arredondados */
+  font-size: 12px;            /* Fonte pequena */
+  cursor: pointer;            /* Cursor clicável */
+}
+
+/* Lista vertical das últimas bipagens */
+.recent-list {
+  display: flex;              /* Flexbox em coluna */
+  flex-direction: column;     /* Um item abaixo do outro */
+  gap: 10px;                  /* Espaço entre os cards de bipagem */
+}
+
+/* Card individual de cada movimentação recente */
+.recent-item {
+  background: var(--bg-input); /* Fundo contrastante */
+  padding: 12px;              /* Espaçamento interno */
+  border-radius: 10px;        /* Cantos arredondados */
+}
+
+/* ========================================================================= */
+/* 9. DASHBOARD (KPIS, GRÁFICOS E TABELAS RESPONSIVAS)                       */
+/* ========================================================================= */
+/* Grade automática de cartões KPI (adapta de 1 a 4 colunas conforme largura da tela) */
+.kpi-grid {
+  display: grid;              /* Ativa grid */
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); /* Cria colunas de no mínimo 200px */
+  gap: 14px;                  /* Espaço entre os cartões */
+  margin-bottom: 18px;        /* Espaço antes dos gráficos */
+}
+
+/* Cartão individual de KPI */
+.kpi-card {
+  background: var(--bg-card); /* Fundo escuro */
+  border: 1px solid var(--border); /* Borda fina */
+  border-radius: var(--radius); /* Arredondamento padrão */
+  padding: 16px;              /* Espaçamento interno */
+}
+
+/* Rótulo superior do KPI */
+.kpi-label {
+  font-size: 11px;            /* Pequeno */
+  color: var(--text-muted);   /* Cor secundária */
+  font-weight: 700;           /* Negrito */
+  text-transform: uppercase;  /* Maiúsculas */
+}
+
+/* Número gigante do KPI */
+.kpi-value {
+  font-size: 26px;            /* Destaque numérico */
+  font-weight: 800;           /* Negrito extra */
+  margin: 6px 0 2px;          /* Espaçamento vertical */
+}
+
+/* Descrição curta abaixo do número */
+.kpi-sub {
+  font-size: 12px;            /* Fonte pequena */
+  color: var(--text-muted);   /* Cor suave */
+}
+
+/* Classes utilitárias de cor para os números dos KPIs */
+.text-warn { color: var(--warning); }    /* Laranja */
+.text-success { color: var(--success); } /* Verde */
+.text-info { color: #60a5fa; }           /* Azul claro */
+
+/* Grade dos gráficos: 1 coluna no celular */
+.charts-grid {
+  display: grid;              /* Ativa grid */
+  grid-template-columns: 1fr; /* Empilhados no mobile */
+  gap: 18px;                  /* Espaço entre eles */
+  margin-bottom: 18px;        /* Espaço antes da tabela */
+}
+
+/* Em telas maiores (>= 900px), coloca os 2 gráficos lado a lado */
+@media (min-width: 900px) {
+  .charts-grid {
+    grid-template-columns: 1fr 1fr; /* Duas colunas iguais */
+  }
+}
+
+/* Contêiner com rolagem horizontal para tabelas não quebrarem o layout no celular */
+.table-wrap {
+  overflow-x: auto;           /* Permite deslizar a tabela para os lados no mobile */
+}
+
+/* Estilo base das tabelas de Histórico e Frota */
+table {
+  width: 100%;                /* Ocupa toda a largura disponível */
+  border-collapse: collapse;  /* Une as bordas das células sem espaços duplos */
+  font-size: 13px;            /* Tamanho compacto e legível */
+}
+
+/* Células de cabeçalho e dados */
+th, td {
+  padding: 11px 13px;         /* Espaçamento interno */
+  text-align: left;           /* Alinhamento à esquerda */
+  border-bottom: 1px solid var(--border); /* Linha horizontal separando registros */
+  white-space: nowrap;        /* Impede quebra de linha feia em datas e placas */
+}
+
+/* Cabeçalho da tabela */
+th {
+  color: var(--text-muted);   /* Cor secundária */
+  font-size: 11px;            /* Compacto */
+  text-transform: uppercase;  /* Maiúsculas */
+  background: rgba(255, 255, 255, 0.02); /* Leve destaque de fundo */
+}
+
+/* Campo de busca rápida na aba "Frota & Prazos" */
+.search-input {
+  max-width: 240px;           /* Largura controlada no cabeçalho do cartão */
+  padding: 8px 12px;          /* Mais compacto que os inputs do formulário */
+  font-size: 13px;            /* Fonte proporcional */
+}
+
+/* ========================================================================= */
+/* 10. CAIXAS DE ALERTA E NAVEGAÇÃO INFERIOR MOBILE                          */
+/* ========================================================================= */
+/* Base das mensagens de feedback (oculta por padrão) */
+.alert-box {
+  padding: 12px;              /* Espaçamento interno */
+  border-radius: 10px;        /* Cantos arredondados */
+  font-size: 13px;            /* Tamanho legível */
+  margin-bottom: 14px;        /* Espaço inferior */
+  display: none;              /* Oculta até ser ativada pelo JS */
+}
+
+/* Variação de alerta para erros */
+.alert-error {
+  background: rgba(239, 68, 68, 0.15); /* Fundo vermelho translúcido */
+  border: 1px solid var(--danger);     /* Borda vermelha */
+  color: #fca5a5;                      /* Texto vermelho claro */
+}
+
+/* Variação de alerta para sucesso */
+.alert-success {
+  background: rgba(16, 185, 129, 0.15); /* Fundo verde translúcido */
+  border: 1px solid var(--success);     /* Borda verde */
+  color: #6ee7b7;                       /* Texto verde claro */
+}
+
+/* Variação de alerta para avisos de vencimento */
+.alert-warn {
+  background: rgba(245, 158, 11, 0.15); /* Fundo laranja translúcido */
+  border: 1px solid var(--warning);     /* Borda laranja */
+  color: #fcd34d;                       /* Texto amarelo-âmbar */
+}
+
+/* Regras exclusivas para telas de celular (até 640px de largura) */
+@media (max-width: 640px) {
+  /* Esconde o menu superior no celular para não apertar o cabeçalho */
+  .topbar .nav-tabs {
+    display: none;            /* Oculta abas no topo */
+  }
+
+  /* Exibe barra fixa no rodapé estilo aplicativo nativo */
+  .mobile-bottom-nav {
+    position: fixed;          /* Fixa na parte inferior da tela */
+    bottom: 0;                /* Cola embaixo */
+    left: 0;                  /* Cola na esquerda */
+    right: 0;                 /* Cola na direita */
+    background: var(--bg-card); /* Fundo escuro */
+    border-top: 1px solid var(--border); /* Borda superior separadora */
+    display: grid;            /* Divide em 3 colunas iguais */
+    grid-template-columns: 1fr 1fr 1fr; /* Portaria | Dashboard | Frota */
+    padding: 8px;             /* Espaçamento interno */
+    z-index: 60;              /* Fica acima de qualquer conteúdo */
+  }
+
+  /* Botões da barra inferior mobile */
+  .mobile-bottom-nav button {
+    background: none;         /* Sem fundo quando inativo */
+    border: none;             /* Sem borda */
+    color: var(--text-muted); /* Texto discreto */
+    font-size: 12px;          /* Compacto */
+    font-weight: 700;         /* Negrito */
+    padding: 9px;             /* Boa área de toque */
+    border-radius: 8px;       /* Cantos arredondados */
+  }
+
+  /* Aba ativa na barra inferior mobile */
+  .mobile-bottom-nav button.active {
+    background: rgba(59, 130, 246, 0.2); /* Destaque azul suave */
+    color: #60a5fa;           /* Texto azul brilhante */
+  }
+}
+
+/* Em telas maiores que 640px (Desktop/Tablet), esconde a barra inferior mobile */
+@media (min-width: 641px) {
+  .mobile-bottom-nav {
+    display: none;            /* Oculta navegação mobile no computador */
+  }
+}
