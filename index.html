@@ -8,12 +8,17 @@
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 </head>
 <body>
 
-  <!-- TELA DE LOGIN -->
+  <!-- TELA DE LOGIN (CAPA) -->
   <div id="login-screen" class="login-overlay">
     <div class="login-card">
+      <button type="button" id="btn-theme-login" class="btn-theme btn-theme-login" title="Alternar tema Claro / Escuro">
+        <span class="theme-icon-sync">☀️</span>
+      </button>
+
       <div class="login-brand-wrap">
         <img src="logo_ellca.png" alt="Logo ELLCA" class="login-logo-img" onerror="this.style.display='none'">
         <div class="login-logo">ELLCA GATE</div>
@@ -30,7 +35,19 @@
         </div>
         <div class="form-group">
           <label for="login-senha">Senha (Matrícula)</label>
-          <input type="password" id="login-senha" placeholder="••••" inputmode="numeric" autocomplete="current-password" required>
+          <div class="password-wrap">
+            <input type="password" id="login-senha" placeholder="••••" inputmode="numeric" autocomplete="current-password" required>
+            <button type="button" id="btn-toggle-senha" class="btn-eye" title="Mostrar ou ocultar senha" aria-label="Mostrar senha">
+              <svg id="eye-icon-open" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eye-icon-closed" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display:none;">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
         </div>
         <button type="submit" id="btn-login" class="btn-submit">Entrar no Sistema</button>
       </form>
@@ -56,7 +73,7 @@
         </nav>
 
         <button type="button" id="btn-theme" class="btn-theme" title="Alternar tema Claro / Escuro">
-          <span id="theme-icon">☀️</span>
+          <span class="theme-icon-sync">☀️</span>
         </button>
 
         <button id="btn-logout" class="btn-logout" title="Sair / Trocar Operador">Sair</button>
@@ -77,7 +94,7 @@
 
             <!-- TELA DE SUCESSO COM OPÇÃO DE NOVO REGISTRO -->
             <div id="registro-sucesso-box" class="success-panel" style="display:none; text-align:center; padding:24px 12px;">
-              <div style="width:56px; height:56px; margin:0 auto 14px; border-radius:50%; background:rgba(16,185,129,0.16); color:#10b981; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800;">✓</div>
+              <div style="width:56px; height:56px; margin:0 auto 14px; border-radius:50%; background:rgba(2,132,199,0.16); color:#0284c7; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800;">✓</div>
               <h3 id="sucesso-titulo" style="margin:0 0 6px; font-size:18px;">Registro Salvo na Planilha!</h3>
               <p id="sucesso-detalhe" style="color:var(--text-muted); font-size:13px; margin:0 0 20px;">Movimentação gravada com sucesso.</p>
               <div style="display:flex; flex-direction:column; gap:10px;">
@@ -195,7 +212,7 @@
         <div class="card" style="margin-bottom:16px;">
           <div class="card-title" style="margin-bottom:12px;">
             <span>Filtros de Movimentação (Dia / Mês / Ano)</span>
-            <span id="filtro-periodo-label" style="font-size:12px; color:var(--primary); font-weight:600;">Exibindo: Hoje</span>
+            <span id="filtro-periodo-label" style="font-size:12px; color:#0284c7; font-weight:700;">Exibindo: Hoje</span>
           </div>
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:10px; align-items:end;">
             <div class="form-group" style="margin-bottom:0;">
@@ -237,12 +254,12 @@
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-label">Saíram no Período</div>
-            <div class="kpi-value text-warn" id="kpi-saidas-periodo">0</div>
+            <div class="kpi-value text-ellca-blue" id="kpi-saidas-periodo">0</div>
             <div class="kpi-sub" id="kpi-sub-saidas">Veículos que saíram</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Voltaram no Período</div>
-            <div class="kpi-value text-success" id="kpi-entradas-periodo">0</div>
+            <div class="kpi-value text-ellca-navy" id="kpi-entradas-periodo">0</div>
             <div class="kpi-sub" id="kpi-sub-entradas">Retornos à base</div>
           </div>
           <div class="kpi-card">
@@ -252,7 +269,7 @@
           </div>
           <div class="kpi-card">
             <div class="kpi-label">KM Rodado (Período)</div>
-            <div class="kpi-value text-info" id="kpi-km">0 km</div>
+            <div class="kpi-value text-ellca-blue" id="kpi-km">0 km</div>
             <div class="kpi-sub">Soma dos retornos filtrados</div>
           </div>
         </div>
@@ -260,11 +277,11 @@
         <div class="charts-grid">
           <div class="card">
             <div class="card-title">Frota por Categoria</div>
-            <canvas id="chartTipo" height="200"></canvas>
+            <canvas id="chartTipo" height="220"></canvas>
           </div>
           <div class="card">
             <div class="card-title">Ocupação Atual (Base vs Campo)</div>
-            <canvas id="chartStatus" height="200"></canvas>
+            <canvas id="chartStatus" height="220"></canvas>
           </div>
         </div>
 
