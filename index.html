@@ -75,93 +75,107 @@
 
             <div id="alert-msg" class="alert-box"></div>
 
-            <!-- 1. Placa + Câmera OCR -->
-            <div class="form-group">
-              <label for="select-placa">1. Identificação do Veículo (Placa)</label>
-              <div class="plate-input-row">
-                <select id="select-placa"></select>
-                <button type="button" id="btn-open-camera" class="btn-camera">
-                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                    <circle cx="12" cy="13" r="4"></circle>
-                  </svg>
-                  <span>Ler Placa</span>
-                </button>
+            <!-- TELA DE SUCESSO COM OPÇÃO DE NOVO REGISTRO -->
+            <div id="registro-sucesso-box" class="success-panel" style="display:none; text-align:center; padding:24px 12px;">
+              <div style="width:56px; height:56px; margin:0 auto 14px; border-radius:50%; background:rgba(16,185,129,0.16); color:#10b981; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800;">✓</div>
+              <h3 id="sucesso-titulo" style="margin:0 0 6px; font-size:18px;">Registro Salvo na Planilha!</h3>
+              <p id="sucesso-detalhe" style="color:var(--text-muted); font-size:13px; margin:0 0 20px;">Movimentação gravada com sucesso.</p>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <button type="button" id="btn-novo-registro" class="btn-submit">+ Fazer Novo Registro</button>
+                <button type="button" id="btn-ver-dashboard" class="btn-ghost" style="padding:12px;">Ver Resumo no Dashboard</button>
               </div>
             </div>
 
-            <!-- Painel da Câmera OCR -->
-            <div id="camera-panel" class="camera-panel" style="display:none;">
-              <div class="camera-viewport">
-                <video id="camera-video" autoplay playsinline muted></video>
-                <div class="scan-overlay">
-                  <div class="scan-guide">
-                    <span class="guide-label">ENQUADRE A PLACA AQUI</span>
-                  </div>
+            <!-- FORMULÁRIO DE BIPAGEM -->
+            <div id="form-portaria-wrapper">
+              <!-- 1. Placa + Câmera OCR -->
+              <div class="form-group">
+                <label for="select-placa">1. Identificação do Veículo (Placa)</label>
+                <div class="plate-input-row">
+                  <select id="select-placa"></select>
+                  <button type="button" id="btn-open-camera" class="btn-camera">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                    <span>Ler Placa</span>
+                  </button>
                 </div>
-                <canvas id="camera-canvas" style="display:none;"></canvas>
               </div>
-              <div class="camera-status" id="ocr-status">Aponte a câmera traseira para a placa e toque em Capturar</div>
-              <div class="camera-actions">
-                <button type="button" id="btn-capture-ocr" class="btn-capture">Capturar & Ler Placa</button>
-                <button type="button" id="btn-close-camera" class="btn-cancel-cam">Fechar</button>
+
+              <!-- Painel da Câmera OCR -->
+              <div id="camera-panel" class="camera-panel" style="display:none;">
+                <div class="camera-viewport">
+                  <video id="camera-video" autoplay playsinline muted></video>
+                  <div class="scan-overlay">
+                    <div class="scan-guide">
+                      <span class="guide-label">ENQUADRE A PLACA AQUI</span>
+                    </div>
+                  </div>
+                  <canvas id="camera-canvas" style="display:none;"></canvas>
+                </div>
+                <div class="camera-status" id="ocr-status">Aponte a câmera traseira para a placa e toque em Capturar</div>
+                <div class="camera-actions">
+                  <button type="button" id="btn-capture-ocr" class="btn-capture">Capturar & Ler Placa</button>
+                  <button type="button" id="btn-close-camera" class="btn-cancel-cam">Fechar</button>
+                </div>
               </div>
-            </div>
 
-            <!-- Cartão Resumo do Veículo -->
-            <div id="vehicle-card" class="vehicle-banner" style="display:none;">
-              <div class="vehicle-header">
-                <span class="plate-badge" id="v-placa">-</span>
-                <span class="status-pill" id="v-status-badge">-</span>
+              <!-- Cartão Resumo do Veículo -->
+              <div id="vehicle-card" class="vehicle-banner" style="display:none;">
+                <div class="vehicle-header">
+                  <span class="plate-badge" id="v-placa">-</span>
+                  <span class="status-pill" id="v-status-badge">-</span>
+                </div>
+                <div class="vehicle-meta">
+                  <div>Modelo / Categoria <strong id="v-modelo">-</strong></div>
+                  <div>Equipamento <strong id="v-equipamento">-</strong></div>
+                  <div>Último KM <strong id="v-ult-km">-</strong></div>
+                  <div>Último Condutor <strong id="v-ult-mot">-</strong></div>
+                </div>
+                <div id="v-alerta-venc" class="alert-box alert-warn" style="margin-top:10px; margin-bottom:0;"></div>
               </div>
-              <div class="vehicle-meta">
-                <div>Modelo / Categoria <strong id="v-modelo">-</strong></div>
-                <div>Equipamento <strong id="v-equipamento">-</strong></div>
-                <div>Último KM <strong id="v-ult-km">-</strong></div>
-                <div>Último Condutor <strong id="v-ult-mot">-</strong></div>
+
+              <!-- 2. Tipo de Movimentação -->
+              <div class="form-group">
+                <label>2. Tipo de Movimentação</label>
+                <div class="mov-toggle">
+                  <div id="btn-saida" class="mov-option">SAÍDA DA BASE</div>
+                  <div id="btn-entrada" class="mov-option">RETORNO / ENTRADA</div>
+                </div>
               </div>
-              <div id="v-alerta-venc" class="alert-box alert-warn" style="margin-top:10px; margin-bottom:0;"></div>
-            </div>
 
-            <!-- 2. Tipo de Movimentação -->
-            <div class="form-group">
-              <label>2. Tipo de Movimentação</label>
-              <div class="mov-toggle">
-                <div id="btn-saida" class="mov-option">SAÍDA DA BASE</div>
-                <div id="btn-entrada" class="mov-option">RETORNO / ENTRADA</div>
+              <!-- 3. Hodômetro (Opcional) -->
+              <div class="form-group">
+                <label for="input-km">3. Hodômetro Atual — KM (Opcional)</label>
+                <input type="number" id="input-km" placeholder="Opcional • Ex: 45320" inputmode="numeric">
               </div>
-            </div>
 
-            <!-- 3. Hodômetro -->
-            <div class="form-group">
-              <label for="input-km">3. Hodômetro Atual (KM)</label>
-              <input type="number" id="input-km" placeholder="Ex: 45320" inputmode="numeric">
-            </div>
-
-            <!-- 4. Menu Suspenso / Busca por Matrícula ou Nome do Motorista -->
-            <div class="form-group">
-              <label for="input-matricula">4. Motorista (Matrícula ou Nome)</label>
-              <input type="text" id="input-matricula" list="lista-motoristas" placeholder="Selecione na lista ou digite matrícula/nome..." autocomplete="off">
-              <datalist id="lista-motoristas"></datalist>
-              <div id="driver-box" class="driver-preview" style="display:none;">
-                <span id="driver-name" style="font-weight:700;">-</span>
-                <span id="driver-cnh" class="driver-cnh">-</span>
+              <!-- 4. Menu Suspenso / Busca por Matrícula ou Nome do Motorista -->
+              <div class="form-group">
+                <label for="input-matricula">4. Motorista (Matrícula ou Nome)</label>
+                <input type="text" id="input-matricula" list="lista-motoristas" placeholder="Selecione na lista ou digite matrícula/nome..." autocomplete="off">
+                <datalist id="lista-motoristas"></datalist>
+                <div id="driver-box" class="driver-preview" style="display:none;">
+                  <span id="driver-name" style="font-weight:700;">-</span>
+                  <span id="driver-cnh" class="driver-cnh">-</span>
+                </div>
               </div>
-            </div>
 
-            <!-- 5. Equipe (Opcional) -->
-            <div class="form-group">
-              <label for="input-equipe">5. Equipe (Opcional)</label>
-              <input type="text" id="input-equipe" placeholder="Ex: ELLCA 01, RESERVA, OBRA..." autocomplete="off">
-            </div>
+              <!-- 5. Equipe (Opcional) -->
+              <div class="form-group">
+                <label for="input-equipe">5. Equipe (Opcional)</label>
+                <input type="text" id="input-equipe" placeholder="Ex: ELLCA 01, RESERVA, OBRA..." autocomplete="off">
+              </div>
 
-            <!-- 6. Observação -->
-            <div class="form-group">
-              <label for="input-obs">Observação (Opcional)</label>
-              <input type="text" id="input-obs" placeholder="Abastecimento, ocorrência, destino...">
-            </div>
+              <!-- 6. Observação -->
+              <div class="form-group">
+                <label for="input-obs">Observação (Opcional)</label>
+                <input type="text" id="input-obs" placeholder="Abastecimento, ocorrência, destino...">
+              </div>
 
-            <button type="button" id="btn-enviar" class="btn-submit">Confirmar Registro</button>
+              <button type="button" id="btn-enviar" class="btn-submit">Confirmar Registro</button>
+            </div>
           </div>
 
           <!-- Feed Lateral -->
@@ -177,28 +191,69 @@
 
       <!-- VIEW 2: DASHBOARD -->
       <section id="view-dashboard" class="view-section">
-        <div id="dash-alert-msg" class="alert-box alert-success"></div>
+        <!-- BARRA DE FILTROS: DATA (DIA), MÊS E ANO -->
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-title" style="margin-bottom:12px;">
+            <span>Filtros de Movimentação (Dia / Mês / Ano)</span>
+            <span id="filtro-periodo-label" style="font-size:12px; color:var(--primary); font-weight:600;">Exibindo: Hoje</span>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:10px; align-items:end;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="filtro-data">Data Específica (Dia)</label>
+              <input type="date" id="filtro-data">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="filtro-mes">Mês</label>
+              <select id="filtro-mes">
+                <option value="">Todos os meses</option>
+                <option value="01">Janeiro</option>
+                <option value="02">Fevereiro</option>
+                <option value="03">Março</option>
+                <option value="04">Abril</option>
+                <option value="05">Maio</option>
+                <option value="06">Junho</option>
+                <option value="07">Julho</option>
+                <option value="08">Agosto</option>
+                <option value="09">Setembro</option>
+                <option value="10">Outubro</option>
+                <option value="11">Novembro</option>
+                <option value="12">Dezembro</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="filtro-ano">Ano</label>
+              <select id="filtro-ano">
+                <option value="">Todos os anos</option>
+              </select>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="btn-filtro-hoje" class="btn-ghost" style="flex:1; padding:11px 10px;">Hoje</button>
+              <button type="button" id="btn-filtro-todos" class="btn-ghost" style="flex:1; padding:11px 10px;">Tudo</button>
+            </div>
+          </div>
+        </div>
 
+        <!-- KPIs DO PERÍODO FILTRADO + SITUAÇÃO ATUAL -->
         <div class="kpi-grid">
           <div class="kpi-card">
-            <div class="kpi-label">Frota Total</div>
-            <div class="kpi-value" id="kpi-total">0</div>
-            <div class="kpi-sub">Veículos cadastrados</div>
+            <div class="kpi-label">Saíram no Período</div>
+            <div class="kpi-value text-warn" id="kpi-saidas-periodo">0</div>
+            <div class="kpi-sub" id="kpi-sub-saidas">Veículos que saíram</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">Em Campo (Externo)</div>
-            <div class="kpi-value text-warn" id="kpi-campo">0</div>
-            <div class="kpi-sub">Aguardando retorno</div>
+            <div class="kpi-label">Voltaram no Período</div>
+            <div class="kpi-value text-success" id="kpi-entradas-periodo">0</div>
+            <div class="kpi-sub" id="kpi-sub-entradas">Retornos à base</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">Na Base / Pátio</div>
-            <div class="kpi-value text-success" id="kpi-base">0</div>
-            <div class="kpi-sub">Disponíveis na garagem</div>
+            <div class="kpi-label">Em Campo / Na Base</div>
+            <div class="kpi-value" id="kpi-status-frota">0 / 0</div>
+            <div class="kpi-sub" id="kpi-sub-frota">Frota total: 0</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">KM Total Rodado</div>
-            <div class="kpi-value text-info" id="kpi-km">0</div>
-            <div class="kpi-sub">Soma dos retornos</div>
+            <div class="kpi-label">KM Rodado (Período)</div>
+            <div class="kpi-value text-info" id="kpi-km">0 km</div>
+            <div class="kpi-sub">Soma dos retornos filtrados</div>
           </div>
         </div>
 
@@ -208,13 +263,16 @@
             <canvas id="chartTipo" height="200"></canvas>
           </div>
           <div class="card">
-            <div class="card-title">Ocupação (Base vs Campo)</div>
+            <div class="card-title">Ocupação Atual (Base vs Campo)</div>
             <canvas id="chartStatus" height="200"></canvas>
           </div>
         </div>
 
         <div class="card">
-          <div class="card-title">Histórico de Movimentações</div>
+          <div class="card-title">
+            <span>Histórico de Movimentações</span>
+            <span id="contador-registros-tabela" style="font-size:12px; color:var(--text-muted);">0 registros</span>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
