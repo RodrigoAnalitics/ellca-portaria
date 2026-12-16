@@ -1,5 +1,5 @@
 // COLE AQUI A URL DO SEU WEB APP DO APPS SCRIPT (.../exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbwfA4KUwHAZsK3RSK9MowY5uLtu2DDuhuvm9AmDrFh_vtdIOviUDOYG7ApK_gGqmJyD/exec';
+const API_URL = 'COLE_SUA_URL_DO_APPS_SCRIPT_AQUI';
 
 let sessaoAtual = null;
 let appData = { veiculos: {}, listaVeiculos: [], motoristas: {}, historico: [], kmTotalRodado: 0 };
@@ -41,19 +41,25 @@ function alternarTema() {
   }
 }
 
+// ==========================================================
+// NAVEGAÇÃO ENTRE ABAS (Portaria / Dashboard / Frota)
+// ==========================================================
+function abrirAba(tab) {
+  document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById('view-' + tab);
+  if (target) target.classList.add('active');
+  document.querySelectorAll(`[data-tab="${tab}"]`).forEach(b => b.classList.add('active'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function bindEvents() {
   document.getElementById('login-form').addEventListener('submit', fazerLogin);
   document.getElementById('btn-logout').addEventListener('click', fazerLogout);
   document.getElementById('btn-theme').addEventListener('click', alternarTema);
 
   document.querySelectorAll('[data-tab]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tab = btn.getAttribute('data-tab');
-      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-      document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
-      document.getElementById('view-' + tab).classList.add('active');
-      document.querySelectorAll(`[data-tab="${tab}"]`).forEach(b => b.classList.add('active'));
-    });
+    btn.addEventListener('click', () => abrirAba(btn.getAttribute('data-tab')));
   });
 
   document.getElementById('select-placa').addEventListener('change', onSelectPlaca);
@@ -70,29 +76,29 @@ function bindEvents() {
 }
 
 // ==========================================================
-// AUTENTICAÇÃO PERSISTENTE (localStorage)
+// AUTENTICAÇÃO PERSISTENTE (Usuário + Senha Matrícula)
 // ==========================================================
 async function verificarSessaoSalva() {
-  const salva = localStorage.getItem('ellca_gate_auth');
+  const salva = localStorage.getItem('ellca_gate_auth_v5');
   if (!salva) return;
 
   try {
     const creds = JSON.parse(salva);
-    const res = await chamarAPI({ acao: 'login', matricula: creds.matricula, pin: creds.pin });
+    const res = await chamarAPI({ acao: 'login', login: creds.login, senha: creds.senha });
     if (res.sucesso) {
       liberarApp(creds, res.usuario, res.dados);
     } else {
-      localStorage.removeItem('ellca_gate_auth');
+      localStorage.removeItem('ellca_gate_auth_v5');
     }
   } catch (e) {
-    localStorage.removeItem('ellca_gate_auth');
+    localStorage.removeItem('ellca_gate_auth_v5');
   }
 }
 
 async function fazerLogin(e) {
   e.preventDefault();
-  const matricula = document.getElementById('login-matricula').value.trim();
-  const pin = document.getElementById('login-pin').value.trim();
+  const login = document.getElementById('login-usuario').value.trim().toLowerCase();
+  const senha = document.getElementById('login-senha').value.trim();
   const btn = document.getElementById('btn-login');
   const errEl = document.getElementById('login-error');
 
@@ -101,11 +107,11 @@ async function fazerLogin(e) {
   btn.innerText = 'Validando acesso...';
 
   try {
-    const res = await chamarAPI({ acao: 'login', matricula, pin });
+    const res = await chamarAPI({ acao: 'login', login, senha });
     if (!res.sucesso) throw new Error(res.mensagem);
 
-    const creds = { matricula: res.usuario.matricula, pin };
-    localStorage.setItem('ellca_gate_auth', JSON.stringify(creds));
+    const creds = { login, senha };
+    localStorage.setItem('ellca_gate_auth_v5', JSON.stringify(creds));
     liberarApp(creds, res.usuario, res.dados);
   } catch (err) {
     errEl.innerText = err.message;
@@ -120,15 +126,16 @@ function liberarApp(creds, usuario, dados) {
   sessaoAtual = { ...creds, ...usuario };
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app-shell').style.display = 'block';
-  document.getElementById('user-badge-info').innerText = `${usuario.nome} • ${usuario.perfil}`;
+  // Exibe na tela o Nome_Exibicao da planilha (ex: Rodrigo Lopes) + Perfil
+  document.getElementById('user-badge-info').innerText = `${usuario.nomeExibicao} • ${usuario.perfil}`;
   aplicarDadosNaTela(dados);
 }
 
 function fazerLogout() {
   fecharCamera();
   sessaoAtual = null;
-  localStorage.removeItem('ellca_gate_auth');
-  document.getElementById('login-pin').value = '';
+  localStorage.removeItem('ellca_gate_auth_v5');
+  document.getElementById('login-senha').value = '';
   document.getElementById('app-shell').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
 }
@@ -145,7 +152,7 @@ async function chamarAPI(payload) {
 async function atualizarDados() {
   if (!sessaoAtual) return;
   try {
-    const res = await chamarAPI({ acao: 'dados', matricula: sessaoAtual.matricula, pin: sessaoAtual.pin });
+    const res = await chamarAPI({ acao: 'dados', login: sessaoAtual.login, senha: sessaoAtual.senha });
     if (res.sucesso) {
       aplicarDadosNaTela(res.dados);
       showAlert('Dados sincronizados com a planilha.', 'success');
@@ -158,7 +165,6 @@ async function atualizarDados() {
 function aplicarDadosNaTela(data) {
   appData = data;
 
-  // 1. Preenche o menu suspenso de veículos (Placa • Modelo (Equipamento))
   const sel = document.getElementById('select-placa');
   const valorAtual = sel.value;
   sel.innerHTML = '<option value="">-- Selecione ou leia pela câmera --</option>';
@@ -170,7 +176,6 @@ function aplicarDadosNaTela(data) {
     sel.appendChild(opt);
   });
 
-  // 2. Preenche o menu suspenso (datalist) de motoristas com Matrícula e Nome
   const datalistMot = document.getElementById('lista-motoristas');
   datalistMot.innerHTML = '';
   Object.values(data.motoristas)
@@ -328,7 +333,7 @@ function levenshtein(a, b) {
 }
 
 // ==========================================================
-// REGRAS DE NEGÓCIO, BUSCA DE MOTORISTA & ENVIO
+// REGRAS DE NEGÓCIO, MOTORISTA & ENVIO DIRETO AO DASHBOARD
 // ==========================================================
 function onSelectPlaca() {
   const placa = document.getElementById('select-placa').value;
@@ -383,23 +388,19 @@ function setMovimento(tipo) {
   document.getElementById('btn-entrada').className = 'mov-option' + (tipo === 'ENTRADA' ? ' selected-entrada' : '');
 }
 
-// Localiza o motorista tanto pela matrícula exata quanto pelo item "MATRÍCULA - NOME" ou trecho do nome
 function resolverMotorista(textoDigitado) {
   const limpo = (textoDigitado || '').trim();
   if (!limpo) return null;
 
-  // 1. Se selecionou do menu suspenso no formato "4666 - ABIMAEL..."
   const possivelMat = limpo.split('-')[0].trim();
   if (appData.motoristas[possivelMat]) {
     return appData.motoristas[possivelMat];
   }
 
-  // 2. Se digitou apenas a matrícula
   if (appData.motoristas[limpo]) {
     return appData.motoristas[limpo];
   }
 
-  // 3. Se digitou o nome exato do motorista
   const buscaUpper = limpo.toUpperCase();
   const encontrado = Object.values(appData.motoristas).find(
     m => m.nome.toUpperCase() === buscaUpper
@@ -433,7 +434,7 @@ async function enviarRegistro() {
   const equipeInformada = document.getElementById('input-equipe').value.trim().toUpperCase();
   const obs = document.getElementById('input-obs').value.trim();
 
-  if (!placa) return showAlert('Selecione ou leia a placa do caminhão.', 'error');
+  if (!placa) return showAlert('Selecione ou leia a placa do veículo.', 'error');
   if (!km) return showAlert('Informe o hodômetro (KM).', 'error');
   if (!valorMotorista) return showAlert('Selecione ou informe o motorista.', 'error');
 
@@ -444,13 +445,13 @@ async function enviarRegistro() {
 
   const btn = document.getElementById('btn-enviar');
   btn.disabled = true;
-  btn.innerText = 'Salvando na planilha...';
+  btn.innerText = 'Gravando na planilha...';
 
   try {
     const res = await chamarAPI({
       acao: 'registrar',
-      authMatricula: sessaoAtual.matricula,
-      authPin: sessaoAtual.pin,
+      authLogin: sessaoAtual.login,
+      authSenha: sessaoAtual.senha,
       placa: placa,
       equipe: equipeInformada || '-',
       modelo: v.modelo,
@@ -462,11 +463,24 @@ async function enviarRegistro() {
     });
     if (!res.sucesso) throw new Error(res.mensagem);
 
-    showAlert(res.mensagem, 'success');
+    // Limpa os campos do formulário
     document.getElementById('input-km').value = '';
+    document.getElementById('input-matricula').value = '';
+    document.getElementById('driver-box').style.display = 'none';
     document.getElementById('input-equipe').value = '';
     document.getElementById('input-obs').value = '';
+
+    // Alimenta todos os dados, KPIs, gráficos e tabelas com o retorno atualizado da planilha
     aplicarDadosNaTela(res.dadosAtualizados);
+
+    // Vai direto para a tela do Dashboard e exibe a confirmação no topo
+    abrirAba('dashboard');
+    const dashAlert = document.getElementById('dash-alert-msg');
+    if (dashAlert) {
+      dashAlert.innerText = `${res.mensagem} • Planilha e Dashboard atualizados!`;
+      dashAlert.style.display = 'block';
+      setTimeout(() => { dashAlert.style.display = 'none'; }, 6000);
+    }
   } catch (err) {
     showAlert(err.message, 'error');
   } finally {
@@ -480,6 +494,7 @@ function showAlert(msg, type) {
   el.className = 'alert-box ' + (type === 'error' ? 'alert-error' : 'alert-success');
   el.innerText = msg;
   el.style.display = 'block';
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   setTimeout(() => { el.style.display = 'none'; }, 6000);
 }
 
