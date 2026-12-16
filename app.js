@@ -3,17 +3,17 @@
 // =========================================================================
 
 // Endereço do Web App publicado no Google Apps Script (substitua pela sua URL .../exec)
-const API_URL = 'https://script.google.com/macros/s/AKfycbwfA4KUwHAZsK3RSK9MowY5uLtu2DDuhuvm9AmDrFh_vtdIOviUDOYG7ApK_gGqmJyD/exec';
+const API_URL = 'COLE_SUA_URL_DO_APPS_SCRIPT_AQUI';
 
-// Armazena os dados do operador logado (matrícula, pin, nome e perfil) na memória
+// Armazena os dados do operador autenticado (matrícula, pin, nome e perfil) na memória
 let sessaoAtual = null;
 
 // Objeto central que guarda todos os dados sincronizados com a planilha Google
 let appData = {
   veiculos: {},       // Dicionário indexado pela placa (ex: appData.veiculos['RJY7H40']) para busca instantânea
-  listaVeiculos: [],  // Lista (array) com todos os 57 veículos para preencher selects, gráficos e tabelas
+  listaVeiculos: [],  // Lista (array) com todos os veículos para preencher dropdowns, gráficos e tabelas
   motoristas: {},     // Dicionário indexado pela matrícula do motorista (ex: appData.motoristas['1001'])
-  historico: [],      // Lista das movimentações registradas (mais recentes primeiro)
+  historico: [],      // Lista das movimentações registradas (mais recentes no topo)
   kmTotalRodado: 0    // Soma total dos quilômetros rodados calculados nos retornos
 };
 
@@ -23,12 +23,12 @@ let movimentoSelecionado = 'SAÍDA';
 // Guarda o fluxo de vídeo da câmera traseira para podermos desligar a lente ao fechar o scanner
 let mediaStream = null;
 
-// Instâncias dos gráficos do Chart.js (guardadas para destruir e redesenhar ao atualizar dados)
+// Instâncias dos gráficos do Chart.js (guardadas para destruir e redesenhar ao atualizar dados ou tema)
 let chartTipoInst = null;
 let chartStatusInst = null;
 
 // =========================================================================
-// 2. RELÓGIO EM TEMPO REAL E INICIALIZAÇÃO DA PÁGINA
+// 2. RELÓGIO EM TEMPO REAL, TEMA E INICIALIZAÇÃO DA PÁGINA
 // =========================================================================
 
 // Atualiza o relógio digital no topo do cartão da portaria a cada 1.000 milissegundos (1 segundo)
@@ -41,11 +41,40 @@ setInterval(() => {
   }
 }, 1000);
 
-// Aguarda todo o HTML ser carregado antes de conectar os eventos e checar o login
+// Aguarda todo o HTML ser carregado antes de aplicar o tema, conectar eventos e checar o login
 document.addEventListener('DOMContentLoaded', () => {
-  bindEvents();           // Conecta todos os cliques e digitações às suas funções
-  verificarSessaoSalva(); // Verifica se o operador já estava logado antes de atualizar a página
+  aplicarTemaSalvo();     // Restaura a preferência de tema (Light ou Dark) salva no navegador
+  bindEvents();           // Conecta todos os cliques e digitações às suas respectivas funções
+  verificarSessaoSalva(); // Verifica se o operador já estava logado antes de recarregar a página
 });
+
+// Lê a preferência de tema no localStorage e aplica no carregamento inicial
+function aplicarTemaSalvo() {
+  // Busca o tema salvo ('light' ou 'dark'); se nunca foi alterado, assume 'dark' por padrão
+  const tema = localStorage.getItem('ellca_gate_theme') || 'dark';
+  const isLight = tema === 'light';
+  // Adiciona ou remove a classe .light-theme no <body> para trocar todas as variáveis CSS
+  document.body.classList.toggle('light-theme', isLight);
+  // Atualiza o ícone do botão no cabeçalho (🌙 para ir pro escuro, ☀️ para ir pro claro)
+  const icon = document.getElementById('theme-icon');
+  if (icon) icon.innerText = isLight ? '🌙' : '☀️';
+}
+
+// Alterna entre o tema Claro (Light) e Escuro (Dark) ao clicar no botão do cabeçalho
+function alternarTema() {
+  // Inverte o estado atual da classe .light-theme no <body>
+  const isLight = !document.body.classList.contains('light-theme');
+  document.body.classList.toggle('light-theme', isLight);
+  // Salva a escolha no localStorage para lembrar mesmo se o navegador for fechado
+  localStorage.setItem('ellca_gate_theme', isLight ? 'light' : 'dark');
+  // Atualiza o emoji do botão no cabeçalho
+  document.getElementById('theme-icon').innerText = isLight ? '🌙' : '☀️';
+
+  // Redesenha os gráficos do Chart.js para ajustar a cor dos textos das legendas ao novo tema
+  if (appData.listaVeiculos.length > 0) {
+    renderDashboard();
+  }
+}
 
 // Centraliza todos os ouvintes de eventos (cliques, envios de formulário e digitação)
 function bindEvents() {
@@ -54,6 +83,9 @@ function bindEvents() {
 
   // Captura o clique no botão "Sair" no topo direito para bloquear o sistema novamente
   document.getElementById('btn-logout').addEventListener('click', fazerLogout);
+
+  // Captura o clique no botão de alternância de tema (Light / Dark)
+  document.getElementById('btn-theme').addEventListener('click', alternarTema);
 
   // Configura a troca de abas (Portaria, Dashboard, Frota) tanto no menu Desktop quanto no Mobile
   document.querySelectorAll('[data-tab]').forEach(btn => {
@@ -172,7 +204,7 @@ function liberarApp(creds, usuario, dados) {
   document.getElementById('login-screen').style.display = 'none';
   // Exibe o contêiner principal do aplicativo
   document.getElementById('app-shell').style.display = 'block';
-  // Atualiza o cabeçalho com o nome e o cargo/perfil do porteiro logado
+  // Atualiza o cabeçalho com o nome e o perfil do usuário logado
   document.getElementById('user-badge-info').innerText = `${usuario.nome} • ${usuario.perfil}`;
   // Preenche selects, gráficos e tabelas com os dados vindos da planilha
   aplicarDadosNaTela(dados);
@@ -230,11 +262,11 @@ function aplicarDadosNaTela(data) {
   // Reinicia as opções do dropdown de placas
   sel.innerHTML = '<option value="">-- Selecione ou leia pela câmera --</option>';
 
-  // Adiciona cada um dos 57 veículos cadastrados como uma opção no <select>
+  // Adiciona cada veículo cadastrado exibindo apenas Placa • Modelo (Equipamento), sem equipe fixa
   data.listaVeiculos.forEach(v => {
     const opt = document.createElement('option');
     opt.value = v.placa;
-    opt.textContent = `${v.placa} • ${v.equipe} (${v.modelo})`;
+    opt.textContent = `${v.placa} • ${v.modelo} (${v.equipamento})`;
     sel.appendChild(opt);
   });
 
@@ -352,7 +384,7 @@ async function capturarELerPlaca() {
     // Remove espaços, quebras de linha e símbolos da leitura bruta
     const textoLimpo = (result.data.text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-    // Compara o texto lido com as 57 placas reais cadastradas na frota ELLCA
+    // Compara o texto lido com as placas reais cadastradas na frota ELLCA
     const placaEncontrada = encontrarPlacaNaFrota(textoLimpo);
 
     if (placaEncontrada) {
@@ -377,7 +409,7 @@ function encontrarPlacaNaFrota(textoOcr) {
   // Ignora leituras muito curtas (placas brasileiras têm 7 caracteres)
   if (!textoOcr || textoOcr.length < 6) return null;
 
-  // Lista com todas as 57 placas reais da aba Cadastro_Veiculo
+  // Lista com todas as placas reais da aba Cadastro_Veiculo
   const placasCadastradas = Object.keys(appData.veiculos);
 
   // Passo 1: Verifica se alguma placa cadastrada aparece exatamente dentro do texto lido
@@ -425,7 +457,7 @@ function levenshtein(a, b) {
 // 5. REGRAS DE NEGÓCIO DA PORTARIA (VEÍCULO, KM, MOTORISTA E ENVIO)
 // =========================================================================
 
-// Preenche o cartão resumo do caminhão e sugere automaticamente Entrada ou Saída
+// Preenche o cartão resumo do caminhão (sem vincular equipe fixa) e sugere Entrada ou Saída
 function onSelectPlaca() {
   const placa = document.getElementById('select-placa').value;
   const card = document.getElementById('vehicle-card');
@@ -436,14 +468,14 @@ function onSelectPlaca() {
     return;
   }
 
-  // Recupera os dados completos do veículo selecionado
+  // Recupera os dados físicos e o último histórico do veículo selecionado
   const v = appData.veiculos[placa];
   card.style.display = 'block';
 
-  // Injeta placa, equipe, modelo, equipamento, último KM e último motorista no cartão
+  // Injeta placa, modelo/categoria, equipamento, último KM e último motorista no cartão
   document.getElementById('v-placa').innerText = v.placa;
-  document.getElementById('v-equipe').innerText = `${v.equipe} (${v.status})`;
-  document.getElementById('v-modelo').innerText = `${v.modelo} • ${v.equipamento}`;
+  document.getElementById('v-modelo').innerText = `${v.modelo} (${v.tipo})`;
+  document.getElementById('v-equipamento').innerText = v.equipamento || '-';
   document.getElementById('v-ult-km').innerText = v.ultimoKm ? `${v.ultimoKm.toLocaleString('pt-BR')} km` : 'Sem registro';
   document.getElementById('v-ult-mot').innerText = v.ultimoMotorista;
 
@@ -511,16 +543,18 @@ function onInputMatricula() {
   }
 }
 
-// Valida os campos, envia para o Google Apps Script e atualiza toda a tela
+// Valida os campos, envia para o Google Apps Script (incluindo a equipe opcional digitada) e atualiza a tela
 async function enviarRegistro() {
   if (!sessaoAtual) return;
 
   const placa = document.getElementById('select-placa').value;
   const km = document.getElementById('input-km').value;
   const mat = document.getElementById('input-matricula').value.trim();
+  // Lê o número/nome da equipe digitado opcionalmente pelo porteiro e converte para maiúsculas
+  const equipeInformada = document.getElementById('input-equipe').value.trim().toUpperCase();
   const obs = document.getElementById('input-obs').value.trim();
 
-  // Validações básicas antes de chamar o servidor
+  // Validações obrigatórias antes de chamar o servidor (equipe e observação são opcionais)
   if (!placa) return showAlert('Selecione ou leia a placa do caminhão.', 'error');
   if (!km) return showAlert('Informe o hodômetro (KM).', 'error');
   if (!mat) return showAlert('Informe a matrícula do motorista.', 'error');
@@ -541,7 +575,7 @@ async function enviarRegistro() {
       authMatricula: sessaoAtual.matricula,
       authPin: sessaoAtual.pin,
       placa: placa,
-      equipe: v.equipe,
+      equipe: equipeInformada || '-', // Grava a equipe digitada pelo porteiro ou '-' se deixado em branco
       modelo: v.modelo,
       tipo: movimentoSelecionado,
       km: km,
@@ -553,9 +587,10 @@ async function enviarRegistro() {
     // Se o servidor bloquear (ex: KM menor que o anterior ou duas saídas seguidas), exibe o erro
     if (!res.sucesso) throw new Error(res.mensagem);
 
-    // Exibe confirmação verde, limpa KM/observação e atualiza dashboard e feed na hora
+    // Exibe confirmação verde, limpa KM/Equipe/Observação e atualiza dashboard e feed na hora
     showAlert(res.mensagem, 'success');
     document.getElementById('input-km').value = '';
+    document.getElementById('input-equipe').value = '';
     document.getElementById('input-obs').value = '';
     aplicarDadosNaTela(res.dadosAtualizados);
   } catch (err) {
@@ -592,24 +627,27 @@ function renderRecentList() {
   container.innerHTML = ultimos.map(h => `
     <div class="recent-item" style="border-left:4px solid ${h.tipo === 'SAÍDA' ? 'var(--warning)' : 'var(--success)'};">
       <div style="display:flex; justify-content:space-between; font-weight:700; font-size:13px;">
-        <span>${h.placa} • ${h.equipe}</span>
-        <span style="color:${h.tipo === 'SAÍDA' ? '#fbbf24' : '#34d399'}">${h.tipo}</span>
+        <span>${h.placa}${h.equipe && h.equipe !== '-' ? ' • ' + h.equipe : ''}</span>
+        <span style="color:${h.tipo === 'SAÍDA' ? 'var(--warning)' : 'var(--success)'}">${h.tipo}</span>
       </div>
       <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
         ${h.motorista} • <strong>${h.km.toLocaleString('pt-BR')} km</strong>
       </div>
-      <div style="font-size:11px; color:#64748b; margin-top:2px;">${h.dataHora} • Por: ${h.operador}</div>
+      <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${h.dataHora} • Por: ${h.operador}</div>
     </div>
   `).join('');
 }
 
-// Calcula os KPIs, desenha os 2 gráficos (Chart.js) e preenche a tabela de histórico
+// Calcula os KPIs, desenha os 2 gráficos (adaptados ao tema Light/Dark) e preenche o histórico
 function renderDashboard() {
   const lista = appData.listaVeiculos;
   // Conta quantos veículos tiveram 'SAÍDA' como última movimentação
   const emCampo = lista.filter(v => v.ultimoMovimento === 'SAÍDA').length;
   // O restante está na garagem/pátio
   const naBase = lista.length - emCampo;
+  // Detecta o tema atual para ajustar a cor das fontes nos gráficos do Chart.js
+  const isLight = document.body.classList.contains('light-theme');
+  const corTextoGrafico = isLight ? '#475569' : '#94a3b8';
 
   // Atualiza os 4 cartões numéricos no topo do Dashboard
   document.getElementById('kpi-total').innerText = lista.length;
@@ -631,7 +669,10 @@ function renderDashboard() {
     },
     options: {
       plugins: { legend: { display: false } },
-      scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } }
+      scales: {
+        x: { ticks: { color: corTextoGrafico } },
+        y: { ticks: { color: corTextoGrafico } }
+      }
     }
   });
 
@@ -643,15 +684,17 @@ function renderDashboard() {
       labels: ['Na Base / Pátio', 'Em Campo'],
       datasets: [{ data: [naBase, emCampo], backgroundColor: ['#10b981', '#f59e0b'], borderWidth: 0 }]
     },
-    options: { plugins: { legend: { labels: { color: '#f1f5f9' } } } }
+    options: {
+      plugins: { legend: { labels: { color: isLight ? '#0f172a' : '#f1f5f9' } } }
+    }
   });
 
-  // Preenche a tabela completa de histórico de movimentações
+  // Preenche a tabela completa de histórico de movimentações (incluindo a Equipe Informada)
   document.getElementById('tbody-historico').innerHTML = appData.historico.map(h => `
     <tr>
       <td>${h.dataHora}</td>
       <td><strong>${h.placa}</strong></td>
-      <td>${h.equipe}</td>
+      <td>${h.equipe || '-'}</td>
       <td><span class="status-pill ${h.tipo === 'SAÍDA' ? 'pill-campo' : 'pill-base'}">${h.tipo}</span></td>
       <td>${h.km.toLocaleString('pt-BR')} km</td>
       <td>${h.kmRodado > 0 ? '+' + h.kmRodado.toLocaleString('pt-BR') + ' km' : '-'}</td>
@@ -665,19 +708,19 @@ function renderDashboard() {
 function renderTabelaFrota() {
   const termo = (document.getElementById('filtro-frota').value || '').toUpperCase();
   const filtrados = appData.listaVeiculos.filter(v =>
-    v.placa.includes(termo) || v.equipe.toUpperCase().includes(termo)
+    v.placa.includes(termo) || v.modelo.toUpperCase().includes(termo) || v.equipamento.toUpperCase().includes(termo)
   );
 
   document.getElementById('tbody-frota').innerHTML = filtrados.map(v => `
     <tr>
       <td><strong>${v.placa}</strong></td>
-      <td>${v.equipe}</td>
       <td>${v.modelo}</td>
+      <td>${v.tipo}</td>
       <td>${v.equipamento}</td>
       <td><span class="status-pill ${v.ultimoMovimento === 'SAÍDA' ? 'pill-campo' : 'pill-base'}">${v.ultimoMovimento === 'SAÍDA' ? 'EM CAMPO' : 'NO PÁTIO'}</span></td>
       <td>${v.ultimoKm ? v.ultimoKm.toLocaleString('pt-BR') + ' km' : '-'}</td>
-      <td style="color:${isVencido(v.tacografo) ? '#f87171' : 'inherit'}">${v.tacografo}</td>
-      <td style="color:${isVencido(v.ensaioEletrico) ? '#f87171' : 'inherit'}">${v.ensaioEletrico}</td>
+      <td style="color:${isVencido(v.tacografo) ? '#ef4444' : 'inherit'}">${v.tacografo}</td>
+      <td style="color:${isVencido(v.ensaioEletrico) ? '#ef4444' : 'inherit'}">${v.ensaioEletrico}</td>
     </tr>
   `).join('');
 }
