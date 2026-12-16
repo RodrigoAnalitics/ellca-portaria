@@ -3,7 +3,7 @@
 // =========================================================================
 
 // Endereço do Web App publicado no Google Apps Script (substitua pela sua URL .../exec)
-const API_URL = 'COLE_SUA_URL_DO_APPS_SCRIPT_AQUI';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwfA4KUwHAZsK3RSK9MowY5uLtu2DDuhuvm9AmDrFh_vtdIOviUDOYG7ApK_gGqmJyD/exec';
 
 // Armazena os dados do operador autenticado (matrícula, pin, nome e perfil) na memória
 let sessaoAtual = null;
