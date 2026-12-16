@@ -1,138 +1,86 @@
-<!-- Declara ao navegador que este arquivo usa o padrão HTML5 moderno -->
 <!DOCTYPE html>
-<!-- Define o idioma principal da página como Português do Brasil (ajuda na acessibilidade e correção) -->
 <html lang="pt-BR">
-
-<!-- Seção de metadados, fontes e bibliotecas externas (não aparece visualmente na tela) -->
 <head>
-  <!-- Define a codificação UTF-8 para exibir corretamente acentos e cedilha (ç, á, ã, õ) -->
   <meta charset="UTF-8">
-  <!-- Configura a largura responsiva para celulares e bloqueia zoom acidental ao tocar nos campos -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <!-- Título exibido na aba do navegador ou no ícone salvo na tela inicial do celular -->
   <title>ELLCA Gate • Controle de Portaria & Frota</title>
-  <!-- Importa as fontes modernas 'Inter' (interface geral) e 'JetBrains Mono' (placas e relógio) do Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
-  <!-- Conecta o arquivo de estilos externo (temas Dark/Light, layout responsivo e componentes) -->
   <link rel="stylesheet" href="style.css">
-  <!-- Carrega a biblioteca Tesseract.js (motor OCR que lê os caracteres da placa pela câmera do celular) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <!-- Carrega a biblioteca Chart.js para desenhar os gráficos interativos no Dashboard -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-
-<!-- Corpo visível da aplicação -->
 <body>
 
-  <!-- ======================================================================= -->
-  <!-- 1. TELA DE LOGIN (BLOQUEIA O SISTEMA ATÉ O OPERADOR SE IDENTIFICAR)      -->
-  <!-- ======================================================================= -->
+  <!-- TELA DE LOGIN -->
   <div id="login-screen" class="login-overlay">
-    <!-- Cartão centralizado com os campos de autenticação -->
     <div class="login-card">
-      <!-- Agrupador da imagem da logo e do selo institucional -->
       <div class="login-brand-wrap">
-        <!-- Exibe a logo oficial da empresa na raiz; se o arquivo falhar, oculta discretamente -->
         <img src="logo_ellca.png" alt="Logo ELLCA" class="login-logo-img" onerror="this.style.display='none'">
-        <!-- Selo de identificação do sistema -->
         <div class="login-logo">ELLCA GATE</div>
       </div>
-      <!-- Título da tela de acesso -->
       <h2>Acesso Restrito à Portaria</h2>
-      <!-- Instrução curta para o porteiro ou gestor -->
-      <p>Identifique-se com sua matrícula e PIN cadastrado para liberar o scanner de placas e o painel da frota.</p>
+      <p>Identifique-se com sua matrícula (ou usuário) e PIN cadastrado para liberar o sistema.</p>
 
-      <!-- Caixa de alerta vermelha oculta que aparece se a matrícula ou PIN estiverem incorretos -->
       <div id="login-error" class="alert-box alert-error"></div>
 
-      <!-- Formulário de login interceptado pelo JavaScript (fazerLogin) -->
       <form id="login-form">
-        <!-- Campo 1: Matrícula do operador -->
         <div class="form-group">
-          <label for="login-matricula">Matrícula do Operador</label>
-          <!-- inputmode="numeric" abre automaticamente o teclado numérico no celular -->
-          <input type="text" id="login-matricula" placeholder="Ex: 4691" inputmode="numeric" required>
+          <label for="login-matricula">Matrícula ou Usuário</label>
+          <input type="text" id="login-matricula" placeholder="Ex: 4691 ou Rodrigo.lopes" required>
         </div>
-        <!-- Campo 2: PIN de acesso -->
         <div class="form-group">
           <label for="login-pin">PIN / Senha de Acesso</label>
-          <!-- type="password" mascara os números digitados com bolinhas -->
           <input type="password" id="login-pin" placeholder="••••" inputmode="numeric" required>
         </div>
-        <!-- Botão de envio do formulário de login -->
         <button type="submit" id="btn-login" class="btn-submit">Entrar no Sistema</button>
       </form>
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- 2. SHELL PRINCIPAL DO APLICATIVO (OCULTO ATÉ O LOGIN SER VALIDADO)      -->
-  <!-- ======================================================================= -->
+  <!-- APLICAÇÃO PRINCIPAL -->
   <div id="app-shell" style="display:none;">
-
-    <!-- Cabeçalho fixo no topo da tela -->
     <header class="topbar">
-      <!-- Bloco esquerdo: Logo da ELLCA + Título + Nome e Perfil do usuário logado -->
       <div class="brand">
-        <!-- Logotipo da empresa no cabeçalho -->
         <img src="logo_ellca.png" alt="Logo ELLCA" class="header-logo-img" onerror="this.style.display='none'">
         <div>
           <h1>ELLCA Gate • Portaria & Frota</h1>
-          <!-- Preenchido dinamicamente pelo JS após o login (ex: CARLOS GUILHERME • PORTARIA) -->
           <span id="user-badge-info">Operador: -</span>
         </div>
       </div>
 
-      <!-- Bloco direito: Abas Desktop + Botão Tema Claro/Escuro + Botão Sair -->
       <div class="topbar-right">
-        <!-- Navegação principal visível em telas de computador e tablets -->
         <nav class="nav-tabs">
           <button class="nav-btn active" data-tab="portaria">Portaria</button>
           <button class="nav-btn" data-tab="dashboard">Dashboard</button>
           <button class="nav-btn" data-tab="frota">Frota & Prazos</button>
         </nav>
 
-        <!-- Botão para alternar entre o tema Dark Mode e Light Mode -->
         <button type="button" id="btn-theme" class="btn-theme" title="Alternar tema Claro / Escuro">
-          <!-- Ícone atualizado pelo JS (☀️ no modo escuro / 🌙 no modo claro) -->
           <span id="theme-icon">☀️</span>
         </button>
 
-        <!-- Botão para encerrar a sessão e bloquear a tela novamente -->
-        <button id="btn-logout" class="btn-logout" title="Sair / Bloquear Tela">Sair</button>
+        <button id="btn-logout" class="btn-logout" title="Sair / Trocar Operador">Sair</button>
       </div>
     </header>
 
-    <!-- Área central de conteúdo que alterna entre as 3 visões do sistema -->
     <main class="container">
-
-      <!-- ===================================================================== -->
-      <!-- ABA 1: PORTARIA (REGISTRO DE ENTRADA/SAÍDA + CÂMERA OCR)              -->
-      <!-- ===================================================================== -->
+      <!-- VIEW 1: PORTARIA -->
       <section id="view-portaria" class="view-section active">
-        <!-- Grade responsiva: 1 coluna no celular, 2 colunas no computador -->
         <div class="portaria-grid">
-
-          <!-- Coluna Esquerda: Formulário operacional de bipagem -->
           <div class="card">
-            <!-- Título do cartão e relógio digital em tempo real -->
             <div class="card-title">
               <span>Registro de Entrada / Saída</span>
               <span id="clock-now" class="muted-clock"></span>
             </div>
 
-            <!-- Caixa dinâmica para avisos de sucesso ou bloqueio de validação -->
             <div id="alert-msg" class="alert-box"></div>
 
-            <!-- Etapa 1: Seleção manual ou leitura por câmera da placa (sem equipe vinculada) -->
+            <!-- 1. Placa + Câmera OCR -->
             <div class="form-group">
               <label for="select-placa">1. Identificação do Veículo (Placa)</label>
               <div class="plate-input-row">
-                <!-- Dropdown preenchido pelo app.js com Placa • Modelo (Equipamento) -->
                 <select id="select-placa"></select>
-                <!-- Botão que ativa a câmera traseira para leitura OCR -->
                 <button type="button" id="btn-open-camera" class="btn-camera">
-                  <!-- Ícone vetorial (SVG) de câmera fotográfica -->
                   <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                     <circle cx="12" cy="13" r="4"></circle>
@@ -142,49 +90,40 @@
               </div>
             </div>
 
-            <!-- Painel do Scanner de Câmera (fica oculto até clicar em "Ler Placa") -->
+            <!-- Painel da Câmera OCR -->
             <div id="camera-panel" class="camera-panel" style="display:none;">
               <div class="camera-viewport">
-                <!-- Transmissão ao vivo da câmera traseira do celular -->
                 <video id="camera-video" autoplay playsinline muted></video>
-                <!-- Máscara escura com o retângulo azul central para guiar o enquadramento -->
                 <div class="scan-overlay">
                   <div class="scan-guide">
                     <span class="guide-label">ENQUADRE A PLACA AQUI</span>
                   </div>
                 </div>
-                <!-- Elemento canvas oculto usado pelo JS para recortar e tratar a imagem antes do OCR -->
                 <canvas id="camera-canvas" style="display:none;"></canvas>
               </div>
-              <!-- Mensagem de status do processamento da câmera/OCR -->
               <div class="camera-status" id="ocr-status">Aponte a câmera traseira para a placa e toque em Capturar</div>
-              <!-- Botões de ação da câmera -->
               <div class="camera-actions">
                 <button type="button" id="btn-capture-ocr" class="btn-capture">Capturar & Ler Placa</button>
                 <button type="button" id="btn-close-camera" class="btn-cancel-cam">Fechar</button>
               </div>
             </div>
 
-            <!-- Cartão Resumo do Veículo (exibe dados físicos do caminhão, sem equipe fixa) -->
+            <!-- Cartão Resumo do Veículo -->
             <div id="vehicle-card" class="vehicle-banner" style="display:none;">
               <div class="vehicle-header">
-                <!-- Placa formatada no estilo Mercosul -->
                 <span class="plate-badge" id="v-placa">-</span>
-                <!-- Pílula indicando se está NO PÁTIO ou EM CAMPO e sugerindo a próxima ação -->
                 <span class="status-pill" id="v-status-badge">-</span>
               </div>
-              <!-- Grade 2x2 com especificações e último histórico do caminhão -->
               <div class="vehicle-meta">
                 <div>Modelo / Categoria <strong id="v-modelo">-</strong></div>
                 <div>Equipamento <strong id="v-equipamento">-</strong></div>
                 <div>Último KM <strong id="v-ult-km">-</strong></div>
                 <div>Último Condutor <strong id="v-ult-mot">-</strong></div>
               </div>
-              <!-- Alerta amarelo exibido automaticamente se tacógrafo ou ensaios estiverem vencidos -->
               <div id="v-alerta-venc" class="alert-box alert-warn" style="margin-top:10px; margin-bottom:0;"></div>
             </div>
 
-            <!-- Etapa 2: Botões grandes para escolher entre Saída ou Entrada -->
+            <!-- 2. Tipo de Movimentação -->
             <div class="form-group">
               <label>2. Tipo de Movimentação</label>
               <div class="mov-toggle">
@@ -193,57 +132,51 @@
               </div>
             </div>
 
-            <!-- Etapa 3: Campo numérico do hodômetro -->
+            <!-- 3. Hodômetro -->
             <div class="form-group">
               <label for="input-km">3. Hodômetro Atual (KM)</label>
               <input type="number" id="input-km" placeholder="Ex: 45320" inputmode="numeric">
             </div>
 
-            <!-- Etapa 4: Matrícula do motorista com consulta instantânea na aba Cadastro_Motorista -->
+            <!-- 4. Menu Suspenso / Busca por Matrícula ou Nome do Motorista -->
             <div class="form-group">
-              <label for="input-matricula">4. Matrícula do Motorista</label>
-              <input type="text" id="input-matricula" placeholder="Digite a matrícula...">
-              <!-- Caixa azulada que exibe o nome e a CNH do motorista assim que a matrícula é digitada -->
+              <label for="input-matricula">4. Motorista (Matrícula ou Nome)</label>
+              <input type="text" id="input-matricula" list="lista-motoristas" placeholder="Selecione na lista ou digite matrícula/nome..." autocomplete="off">
+              <datalist id="lista-motoristas"></datalist>
               <div id="driver-box" class="driver-preview" style="display:none;">
                 <span id="driver-name" style="font-weight:700;">-</span>
                 <span id="driver-cnh" class="driver-cnh">-</span>
               </div>
             </div>
 
-            <!-- Etapa 5: Campo livre e opcional para o porteiro informar o número/nome da equipe do dia -->
+            <!-- 5. Equipe (Opcional) -->
             <div class="form-group">
               <label for="input-equipe">5. Equipe (Opcional)</label>
               <input type="text" id="input-equipe" placeholder="Ex: ELLCA 01, RESERVA, OBRA..." autocomplete="off">
             </div>
 
-            <!-- Etapa 6: Campo opcional de observações gerais -->
+            <!-- 6. Observação -->
             <div class="form-group">
               <label for="input-obs">Observação (Opcional)</label>
               <input type="text" id="input-obs" placeholder="Abastecimento, ocorrência, destino...">
             </div>
 
-            <!-- Botão final que valida e grava o registro na planilha Google -->
             <button id="btn-enviar" class="btn-submit">Confirmar Registro</button>
           </div>
 
-          <!-- Coluna Direita: Feed ao vivo com as últimas 6 bipagens registradas -->
+          <!-- Feed Lateral -->
           <div class="card">
             <div class="card-title">
               <span>Últimas Bipagens</span>
-              <!-- Botão para forçar sincronização manual com a planilha -->
               <button id="btn-refresh" class="btn-ghost">Atualizar</button>
             </div>
-            <!-- Lista preenchida dinamicamente pelo renderRecentList() no app.js -->
             <div id="recent-list" class="recent-list"></div>
           </div>
         </div>
       </section>
 
-      <!-- ===================================================================== -->
-      <!-- ABA 2: DASHBOARD GERENCIAL (KPIS, GRÁFICOS E HISTÓRICO)               -->
-      <!-- ===================================================================== -->
+      <!-- VIEW 2: DASHBOARD -->
       <section id="view-dashboard" class="view-section">
-        <!-- Grade superior com os 4 indicadores principais (KPIs) -->
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-label">Frota Total</div>
@@ -267,7 +200,6 @@
           </div>
         </div>
 
-        <!-- Grade com os 2 gráficos renderizados pelo Chart.js -->
         <div class="charts-grid">
           <div class="card">
             <div class="card-title">Frota por Categoria</div>
@@ -279,7 +211,6 @@
           </div>
         </div>
 
-        <!-- Tabela completa de histórico com auditoria de equipe informada e operador -->
         <div class="card">
           <div class="card-title">Histórico de Movimentações</div>
           <div class="table-wrap">
@@ -296,21 +227,17 @@
                   <th>Porteiro / Operador</th>
                 </tr>
               </thead>
-              <!-- Linhas injetadas dinamicamente pelo app.js -->
               <tbody id="tbody-historico"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- ===================================================================== -->
-      <!-- ABA 3: FROTA & PRAZOS (SITUAÇÃO ATUAL E VENCIMENTOS DE DOCUMENTOS)    -->
-      <!-- ===================================================================== -->
+      <!-- VIEW 3: STATUS DA FROTA -->
       <section id="view-frota" class="view-section">
         <div class="card">
           <div class="card-title">
             <span>Situação da Frota & Documentação</span>
-            <!-- Campo de filtro instantâneo por placa, modelo ou equipamento -->
             <input type="text" id="filtro-frota" placeholder="Buscar placa ou modelo..." class="search-input">
           </div>
           <div class="table-wrap">
@@ -327,7 +254,6 @@
                   <th>Ensaio Elétrico</th>
                 </tr>
               </thead>
-              <!-- Linhas preenchidas pelo renderTabelaFrota() no app.js -->
               <tbody id="tbody-frota"></tbody>
             </table>
           </div>
@@ -335,7 +261,6 @@
       </section>
     </main>
 
-    <!-- Barra de navegação fixa no rodapé (exibida apenas em telas de celular) -->
     <nav class="mobile-bottom-nav">
       <button class="active" data-tab="portaria">Portaria</button>
       <button data-tab="dashboard">Dashboard</button>
@@ -343,7 +268,6 @@
     </nav>
   </div>
 
-  <!-- Carrega o script principal da aplicação após toda a estrutura HTML estar pronta -->
   <script src="app.js"></script>
 </body>
 </html>
