@@ -19,18 +19,18 @@
         <div class="login-logo">ELLCA GATE</div>
       </div>
       <h2>Acesso Restrito à Portaria</h2>
-      <p>Identifique-se com sua matrícula (ou usuário) e PIN cadastrado para liberar o sistema.</p>
+      <p>Entre com seu usuário (nome.sobrenome) e sua matrícula como senha.</p>
 
       <div id="login-error" class="alert-box alert-error"></div>
 
       <form id="login-form">
         <div class="form-group">
-          <label for="login-matricula">Matrícula ou Usuário</label>
-          <input type="text" id="login-matricula" placeholder="Ex: 4691 ou Rodrigo.lopes" required>
+          <label for="login-usuario">Usuário (Login)</label>
+          <input type="text" id="login-usuario" placeholder="Ex: rodrigo.lopes" autocapitalize="none" autocomplete="username" required>
         </div>
         <div class="form-group">
-          <label for="login-pin">PIN / Senha de Acesso</label>
-          <input type="password" id="login-pin" placeholder="••••" inputmode="numeric" required>
+          <label for="login-senha">Senha (Matrícula)</label>
+          <input type="password" id="login-senha" placeholder="••••" inputmode="numeric" autocomplete="current-password" required>
         </div>
         <button type="submit" id="btn-login" class="btn-submit">Entrar no Sistema</button>
       </form>
@@ -161,7 +161,7 @@
               <input type="text" id="input-obs" placeholder="Abastecimento, ocorrência, destino...">
             </div>
 
-            <button id="btn-enviar" class="btn-submit">Confirmar Registro</button>
+            <button type="button" id="btn-enviar" class="btn-submit">Confirmar Registro</button>
           </div>
 
           <!-- Feed Lateral -->
@@ -177,6 +177,8 @@
 
       <!-- VIEW 2: DASHBOARD -->
       <section id="view-dashboard" class="view-section">
+        <div id="dash-alert-msg" class="alert-box alert-success"></div>
+
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-label">Frota Total</div>
