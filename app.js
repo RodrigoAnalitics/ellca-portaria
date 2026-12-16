@@ -1,5 +1,5 @@
 // COLE AQUI A URL DO SEU WEB APP DO APPS SCRIPT (.../exec)
-const API_URL = 'COLE_SUA_URL_DO_APPS_SCRIPT_AQUI';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwfA4KUwHAZsK3RSK9MowY5uLtu2DDuhuvm9AmDrFh_vtdIOviUDOYG7ApK_gGqmJyD/exec';
 
 // Registra o plugin de rótulos de dados do Chart.js
 if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
