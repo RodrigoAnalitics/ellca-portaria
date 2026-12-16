@@ -15,6 +15,7 @@ setInterval(() => {
 
 document.addEventListener('DOMContentLoaded', () => {
   aplicarTemaSalvo();
+  inicializarFiltrosData();
   bindEvents();
   verificarSessaoSalva();
 });
@@ -42,7 +43,7 @@ function alternarTema() {
 }
 
 // ==========================================================
-// NAVEGAÇÃO ENTRE ABAS (Portaria / Dashboard / Frota)
+// NAVEGAÇÃO ENTRE ABAS & TELA DE NOVO REGISTRO
 // ==========================================================
 function abrirAba(tab) {
   document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
@@ -50,6 +51,20 @@ function abrirAba(tab) {
   const target = document.getElementById('view-' + tab);
   if (target) target.classList.add('active');
   document.querySelectorAll(`[data-tab="${tab}"]`).forEach(b => b.classList.add('active'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function iniciarNovoRegistro() {
+  document.getElementById('registro-sucesso-box').style.display = 'none';
+  document.getElementById('form-portaria-wrapper').style.display = 'block';
+  document.getElementById('select-placa').value = '';
+  document.getElementById('vehicle-card').style.display = 'none';
+  document.getElementById('input-km').value = '';
+  document.getElementById('input-matricula').value = '';
+  document.getElementById('driver-box').style.display = 'none';
+  document.getElementById('input-equipe').value = '';
+  document.getElementById('input-obs').value = '';
+  setMovimento('SAÍDA');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -67,12 +82,88 @@ function bindEvents() {
   document.getElementById('btn-entrada').addEventListener('click', () => setMovimento('ENTRADA'));
   document.getElementById('input-matricula').addEventListener('input', onInputMatricula);
   document.getElementById('btn-enviar').addEventListener('click', enviarRegistro);
+  document.getElementById('btn-novo-registro').addEventListener('click', iniciarNovoRegistro);
+  document.getElementById('btn-ver-dashboard').addEventListener('click', () => {
+    iniciarNovoRegistro();
+    abrirAba('dashboard');
+  });
+
   document.getElementById('btn-refresh').addEventListener('click', atualizarDados);
   document.getElementById('filtro-frota').addEventListener('input', renderTabelaFrota);
+
+  // Eventos dos Filtros de Data, Mês e Ano
+  document.getElementById('filtro-data').addEventListener('change', () => {
+    if (document.getElementById('filtro-data').value) {
+      document.getElementById('filtro-mes').value = '';
+      document.getElementById('filtro-ano').value = '';
+    }
+    renderDashboard();
+  });
+
+  document.getElementById('filtro-mes').addEventListener('change', () => {
+    if (document.getElementById('filtro-mes').value) {
+      document.getElementById('filtro-data').value = '';
+    }
+    renderDashboard();
+  });
+
+  document.getElementById('filtro-ano').addEventListener('change', () => {
+    if (document.getElementById('filtro-ano').value) {
+      document.getElementById('filtro-data').value = '';
+    }
+    renderDashboard();
+  });
+
+  document.getElementById('btn-filtro-hoje').addEventListener('click', () => {
+    document.getElementById('filtro-data').value = getDataHojeISO();
+    document.getElementById('filtro-mes').value = '';
+    document.getElementById('filtro-ano').value = '';
+    renderDashboard();
+  });
+
+  document.getElementById('btn-filtro-todos').addEventListener('click', () => {
+    document.getElementById('filtro-data').value = '';
+    document.getElementById('filtro-mes').value = '';
+    document.getElementById('filtro-ano').value = '';
+    renderDashboard();
+  });
 
   document.getElementById('btn-open-camera').addEventListener('click', abrirCamera);
   document.getElementById('btn-close-camera').addEventListener('click', fecharCamera);
   document.getElementById('btn-capture-ocr').addEventListener('click', capturarELerPlaca);
+}
+
+// ==========================================================
+// FILTROS DE DATA, MÊS E ANO
+// ==========================================================
+function getDataHojeISO() {
+  const agora = new Date();
+  const ano = agora.getFullYear();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+}
+
+function inicializarFiltrosData() {
+  // Inicia filtrando o dia de hoje para mostrar imediatamente quantos saíram e voltaram hoje
+  document.getElementById('filtro-data').value = getDataHojeISO();
+
+  const selAno = document.getElementById('filtro-ano');
+  const anoAtual = new Date().getFullYear();
+  for (let y = anoAtual; y >= 2025; y--) {
+    const opt = document.createElement('option');
+    opt.value = String(y);
+    opt.textContent = String(y);
+    selAno.appendChild(opt);
+  }
+}
+
+function obterDataISORegistro(h) {
+  if (h.dataISO && h.dataISO.length === 10) return h.dataISO;
+  if (!h.dataHora || !h.dataHora.includes('/')) return '';
+  const [d, m, y] = h.dataHora.split(' ')[0].split('/');
+  if (!d || !m || !y) return '';
+  return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
 }
 
 // ==========================================================
@@ -126,7 +217,6 @@ function liberarApp(creds, usuario, dados) {
   sessaoAtual = { ...creds, ...usuario };
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app-shell').style.display = 'block';
-  // Exibe na tela o Nome_Exibicao da planilha (ex: Rodrigo Lopes) + Perfil
   document.getElementById('user-badge-info').innerText = `${usuario.nomeExibicao} • ${usuario.perfil}`;
   aplicarDadosNaTela(dados);
 }
@@ -333,7 +423,7 @@ function levenshtein(a, b) {
 }
 
 // ==========================================================
-// REGRAS DE NEGÓCIO, MOTORISTA & ENVIO DIRETO AO DASHBOARD
+// REGRAS DE NEGÓCIO, MOTORISTA & ENVIO
 // ==========================================================
 function onSelectPlaca() {
   const placa = document.getElementById('select-placa').value;
@@ -348,7 +438,7 @@ function onSelectPlaca() {
   document.getElementById('v-placa').innerText = v.placa;
   document.getElementById('v-modelo').innerText = `${v.modelo} (${v.tipo})`;
   document.getElementById('v-equipamento').innerText = v.equipamento || '-';
-  document.getElementById('v-ult-km').innerText = v.ultimoKm ? `${v.ultimoKm.toLocaleString('pt-BR')} km` : 'Sem registro';
+  document.getElementById('v-ult-km').innerText = v.ultimoKm ? `${v.ultimoKm.toLocaleString('pt-BR')} km` : 'Não informado';
   document.getElementById('v-ult-mot').innerText = v.ultimoMotorista;
 
   const badge = document.getElementById('v-status-badge');
@@ -429,13 +519,12 @@ function onInputMatricula() {
 async function enviarRegistro() {
   if (!sessaoAtual) return;
   const placa = document.getElementById('select-placa').value;
-  const km = document.getElementById('input-km').value;
+  const km = document.getElementById('input-km').value.trim(); // Opcional
   const valorMotorista = document.getElementById('input-matricula').value.trim();
   const equipeInformada = document.getElementById('input-equipe').value.trim().toUpperCase();
   const obs = document.getElementById('input-obs').value.trim();
 
   if (!placa) return showAlert('Selecione ou leia a placa do veículo.', 'error');
-  if (!km) return showAlert('Informe o hodômetro (KM).', 'error');
   if (!valorMotorista) return showAlert('Selecione ou informe o motorista.', 'error');
 
   const v = appData.veiculos[placa];
@@ -456,31 +545,32 @@ async function enviarRegistro() {
       equipe: equipeInformada || '-',
       modelo: v.modelo,
       tipo: movimentoSelecionado,
-      km: km,
+      km: km, // Envia vazio se não informado
       matricula: matriculaFinal,
       motorista: nomeMotoristaFinal,
       obs: obs
     });
     if (!res.sucesso) throw new Error(res.mensagem);
 
-    // Limpa os campos do formulário
+    // Zera todos os campos do formulário
+    document.getElementById('select-placa').value = '';
+    document.getElementById('vehicle-card').style.display = 'none';
     document.getElementById('input-km').value = '';
     document.getElementById('input-matricula').value = '';
     document.getElementById('driver-box').style.display = 'none';
     document.getElementById('input-equipe').value = '';
     document.getElementById('input-obs').value = '';
 
-    // Alimenta todos os dados, KPIs, gráficos e tabelas com o retorno atualizado da planilha
+    // Atualiza os dados, feed lateral e dashboard
     aplicarDadosNaTela(res.dadosAtualizados);
 
-    // Vai direto para a tela do Dashboard e exibe a confirmação no topo
-    abrirAba('dashboard');
-    const dashAlert = document.getElementById('dash-alert-msg');
-    if (dashAlert) {
-      dashAlert.innerText = `${res.mensagem} • Planilha e Dashboard atualizados!`;
-      dashAlert.style.display = 'block';
-      setTimeout(() => { dashAlert.style.display = 'none'; }, 6000);
-    }
+    // Exibe a tela de confirmação com botão para Fazer Novo Registro
+    document.getElementById('form-portaria-wrapper').style.display = 'none';
+    document.getElementById('sucesso-titulo').innerText = res.mensagem;
+    document.getElementById('sucesso-detalhe').innerText =
+      `Motorista: ${nomeMotoristaFinal}${km ? ' • KM: ' + Number(km).toLocaleString('pt-BR') : ' • KM não informado'}`;
+    document.getElementById('registro-sucesso-box').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) {
     showAlert(err.message, 'error');
   } finally {
@@ -512,7 +602,7 @@ function renderRecentList() {
         <span style="color:${h.tipo === 'SAÍDA' ? 'var(--warning)' : 'var(--success)'}">${h.tipo}</span>
       </div>
       <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
-        ${h.motorista} • <strong>${h.km.toLocaleString('pt-BR')} km</strong>
+        ${h.motorista} • <strong>${h.km > 0 ? h.km.toLocaleString('pt-BR') + ' km' : 'KM não inf.'}</strong>
       </div>
       <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${h.dataHora} • Por: ${h.operador}</div>
     </div>
@@ -521,15 +611,50 @@ function renderRecentList() {
 
 function renderDashboard() {
   const lista = appData.listaVeiculos;
-  const emCampo = lista.filter(v => v.ultimoMovimento === 'SAÍDA').length;
-  const naBase = lista.length - emCampo;
+  const emCampoAgora = lista.filter(v => v.ultimoMovimento === 'SAÍDA').length;
+  const naBaseAgora = lista.length - emCampoAgora;
   const isLight = document.body.classList.contains('light-theme');
   const corTextoGrafico = isLight ? '#475569' : '#94a3b8';
 
-  document.getElementById('kpi-total').innerText = lista.length;
-  document.getElementById('kpi-campo').innerText = emCampo;
-  document.getElementById('kpi-base').innerText = naBase;
-  document.getElementById('kpi-km').innerText = appData.kmTotalRodado.toLocaleString('pt-BR') + ' km';
+  // Leitura dos filtros Dia / Mês / Ano
+  const fData = document.getElementById('filtro-data').value; // yyyy-MM-dd
+  const fMes = document.getElementById('filtro-mes').value;   // MM
+  const fAno = document.getElementById('filtro-ano').value;   // yyyy
+
+  const historicoFiltrado = appData.historico.filter(h => {
+    const iso = obterDataISORegistro(h); // yyyy-MM-dd
+    if (!iso) return false;
+    const [anoReg, mesReg] = iso.split('-');
+
+    if (fData) return iso === fData;
+    if (fMes && fAno) return mesReg === fMes && anoReg === fAno;
+    if (fMes) return mesReg === fMes;
+    if (fAno) return anoReg === fAno;
+    return true;
+  });
+
+  // Atualiza rótulo do período exibido
+  const labelPeriodo = document.getElementById('filtro-periodo-label');
+  if (fData) {
+    const [y, m, d] = fData.split('-');
+    labelPeriodo.innerText = `Exibindo: ${d}/${m}/${y}`;
+  } else if (fMes || fAno) {
+    labelPeriodo.innerText = `Exibindo: ${fMes ? 'Mês ' + fMes : 'Todos os meses'}${fAno ? ' / ' + fAno : ''}`;
+  } else {
+    labelPeriodo.innerText = 'Exibindo: Todo o histórico';
+  }
+
+  // Contagem de Saídas e Entradas no período filtrado
+  const saidasPeriodo = historicoFiltrado.filter(h => h.tipo === 'SAÍDA').length;
+  const entradasPeriodo = historicoFiltrado.filter(h => h.tipo === 'ENTRADA').length;
+  const kmRodadoPeriodo = historicoFiltrado.reduce((acc, h) => acc + (h.tipo === 'ENTRADA' && h.kmRodado > 0 ? h.kmRodado : 0), 0);
+
+  document.getElementById('kpi-saidas-periodo').innerText = saidasPeriodo;
+  document.getElementById('kpi-entradas-periodo').innerText = entradasPeriodo;
+  document.getElementById('kpi-status-frota').innerText = `${emCampoAgora} / ${naBaseAgora}`;
+  document.getElementById('kpi-sub-frota').innerText = `Em campo / Na base (Total: ${lista.length})`;
+  document.getElementById('kpi-km').innerText = kmRodadoPeriodo.toLocaleString('pt-BR') + ' km';
+  document.getElementById('contador-registros-tabela').innerText = `${historicoFiltrado.length} registro(s)`;
 
   const tipos = {};
   lista.forEach(v => { tipos[v.tipo] = (tipos[v.tipo] || 0) + 1; });
@@ -555,20 +680,26 @@ function renderDashboard() {
     type: 'doughnut',
     data: {
       labels: ['Na Base / Pátio', 'Em Campo'],
-      datasets: [{ data: [naBase, emCampo], backgroundColor: ['#10b981', '#f59e0b'], borderWidth: 0 }]
+      datasets: [{ data: [naBaseAgora, emCampoAgora], backgroundColor: ['#10b981', '#f59e0b'], borderWidth: 0 }]
     },
     options: {
       plugins: { legend: { labels: { color: isLight ? '#0f172a' : '#f1f5f9' } } }
     }
   });
 
-  document.getElementById('tbody-historico').innerHTML = appData.historico.map(h => `
+  const tbody = document.getElementById('tbody-historico');
+  if (!historicoFiltrado.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:20px;">Nenhuma movimentação encontrada para a data/período selecionado.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = historicoFiltrado.map(h => `
     <tr>
       <td>${h.dataHora}</td>
       <td><strong>${h.placa}</strong></td>
       <td>${h.equipe || '-'}</td>
       <td><span class="status-pill ${h.tipo === 'SAÍDA' ? 'pill-campo' : 'pill-base'}">${h.tipo}</span></td>
-      <td>${h.km.toLocaleString('pt-BR')} km</td>
+      <td>${h.km > 0 ? h.km.toLocaleString('pt-BR') + ' km' : '<span style="color:var(--text-muted)">Não inf.</span>'}</td>
       <td>${h.kmRodado > 0 ? '+' + h.kmRodado.toLocaleString('pt-BR') + ' km' : '-'}</td>
       <td>${h.motorista}</td>
       <td style="color:var(--text-muted)">${h.operador}</td>
